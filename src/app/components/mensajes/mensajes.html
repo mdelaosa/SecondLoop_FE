@@ -1,0 +1,38 @@
+<main class="mensajes-page">
+  <header class="mensajes-header">
+    <p class="mensajes-eyebrow">Mensajería interna</p>
+    <h1 class="mensajes-title">Mensajes</h1>
+    <p class="mensajes-descripcion">
+      Las conversaciones entre comprador y vendedor de una prenda, de la más reciente a la más
+      antigua.
+    </p>
+  </header>
+
+  @if (cargando()) {
+    <p class="mensajes-estado" role="status">Cargando conversaciones…</p>
+  } @else if (conversaciones().length === 0) {
+    <p class="mensajes-vacio">
+      Todavía no tienes conversaciones. Cuando preguntes por una prenda, el hilo aparecerá aquí.
+    </p>
+  } @else {
+    <ul class="mensajes-list" aria-label="Lista de conversaciones">
+      @for (conversacion of conversaciones(); track conversacion.id) {
+        <li class="mensaje-item">
+          <a class="mensaje-enlace" [routerLink]="['/mensajes', conversacion.id]">
+            <span class="mensaje-articulo">Prenda #{{ conversacion.articulo_id }}</span>
+            @if (otroParticipante(conversacion); as participante) {
+              <span class="mensaje-participante">{{ participante }}</span>
+            }
+            @if (conversacion.ultimo_mensaje_en) {
+              <time class="mensaje-fecha" [attr.datetime]="conversacion.ultimo_mensaje_en">
+                Último mensaje el {{ fecha(conversacion.ultimo_mensaje_en) }}
+              </time>
+            } @else {
+              <span class="mensaje-fecha">Todavía sin mensajes</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</main>
