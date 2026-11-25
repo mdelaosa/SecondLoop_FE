@@ -1,0 +1,101 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, Subject } from 'rxjs';
+import { io, Socket } from 'socket.io-client';
+import { API_BASE_URL } from '../config';
+import { Mensaje } from '../models/mensaje';
+import { AuthService } from './auth.service';
+
+// Los nombres viajan tal cual entre los dos repos: los exporta SecondLoop_BE/src/socket/eventos.js.
+const EVENTOS = {
+  CONVERSACION_UNIRSE: 'conversacion:unirse',
+  MENSAJE: 'mensaje:nuevo',
+};
+
+// El socket se monta sobre el mismo servidor que la API, que cuelga de /api.
+const URL_SOCKET = API_BASE_URL.replace('/api', '');
+
+@Injectable({ providedIn: 'root' })
+export class SocketService {
+  private readonly authService = inject(AuthService);
+  private readonly conexionAbierta = signal(false);
+  private readonly mensajes = new Subject<Mensaje>();
+  private readonly conversaciones = new Set<number>();
+  private socket: Socket | null = null;
+
+  readonly conectado = this.conexionAbierta.asReadonly();
+
+  /**
+   * Devuelve los mensajes que llegan por el socket y abre la conexión si es la primera vez.
+   *
+   * El servicio se crea con la aplicación, así que no conecta al construirse: un invitado
+   * tampoco tiene token con el que hacer el handshake.
+   *
+   * @returns Flujo con cada mensaje nuevo que el servidor emite a este usuario.
+   */
+  escucharMensajes(): Observable<Mensaje> {
+    this.conectar();
+
+    return this.mensajes.asObservable();
+  }
+
+  /**
+   * Pide al servidor entrar en la sala de una conversación.
+   *
+   * La sala queda anotada aunque la conexión todavía no exista o esté caída, porque el
+   * servidor olvida las salas en cada reconexión y hay que volver a pedirlas.
+   *
+   * @param conversacionId - Conversación que el usuario quiere seguir en vivo.
+   * @returns Nada.
+   */
+  unirse(conversacionId: number): void {
+    this.conversaciones.add(conversacionId);
+
+    const socket = this.conectar();
+
+    if (socket?.connected) {
+      socket.emit(EVENTOS.CONVERSACION_UNIRSE, conversacionId);
+    }
+  }
+
+  /**
+   * Deja de seguir una conversación desde este cliente.
+   *
+   * El canal de tiempo real no tiene evento de salida, así que el socket sigue en la sala
+   * hasta que la conexión se cierre; al olvidar la conversación deja de pedirse al reconectar.
+   *
+   * @param conversacionId - Conversación que se cierra en pantalla.
+   * @returns Nada.
+   */
+  salir(conversacionId: number): void {
+    this.conversaciones.delete(conversacionId);
+  }
+
+  private conectar(): Socket | null {
+    if (this.socket) {
+      return this.socket;
+    }
+
+    const token = this.authService.token();
+
+    if (!token) {
+      return null;
+    }
+
+    // El handshake lleva el JWT crudo, el mismo que viaja en la cabecera de la API.
+    const socket = io(URL_SOCKET, { auth: { token } });
+
+    // El servidor une el socket a `usuario:<id>` al conectar, así que la bandeja recibe sus
+    // eventos sin pedir ninguna sala.
+    socket.on('connect', () => {
+      this.conexionAbierta.set(true);
+      this.conversaciones.forEach((id) => socket.emit(EVENTOS.CONVERSACION_UNIRSE, id));
+    });
+
+    socket.on('disconnect', () => this.conexionAbierta.set(false));
+    socket.on(EVENTOS.MENSAJE, (mensaje: Mensaje) => this.mensajes.next(mensaje));
+
+    this.socket = socket;
+
+    return socket;
+  }
+}
