@@ -1,0 +1,69 @@
+<div class="notificaciones">
+  <button
+    class="notificaciones-boton"
+    type="button"
+    [attr.aria-expanded]="abierto()"
+    aria-controls="notificaciones-panel"
+    [attr.aria-label]="
+      pendientes() > 0 ? 'Notificaciones, ' + pendientes() + ' sin leer' : 'Notificaciones'
+    "
+    (click)="alternarPanel()"
+  >
+    <svg
+      class="notificaciones-icono"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7" />
+      <path d="M10.3 21a2 2 0 0 0 3.4 0" />
+    </svg>
+    @if (pendientes() > 0) {
+      <span class="notificaciones-contador" aria-hidden="true">{{ pendientes() }}</span>
+    }
+  </button>
+
+  <div id="notificaciones-panel" class="notificaciones-panel" [class.is-open]="abierto()">
+    <div class="notificaciones-cabecera">
+      <p class="notificaciones-titulo">Notificaciones</p>
+      @if (pendientes() > 0) {
+        <button class="notificaciones-marcar-todas" type="button" (click)="marcarTodasLeidas()">
+          Marcar todas como leídas
+        </button>
+      }
+    </div>
+
+    @if (cargando()) {
+      <p class="notificaciones-estado">Cargando notificaciones…</p>
+    } @else if (notificaciones().length === 0) {
+      <p class="notificaciones-estado">No hay notificaciones por ahora.</p>
+    } @else {
+      <ul class="notificaciones-lista">
+        @for (notificacion of notificaciones(); track notificacion.id) {
+          <li class="notificacion-item" [class.is-leida]="notificacion.leido_en !== null">
+            <p class="notificacion-titulo">{{ notificacion.titulo }}</p>
+            <p class="notificacion-mensaje">{{ notificacion.mensaje }}</p>
+            <div class="notificacion-pie">
+              <time class="notificacion-fecha" [attr.datetime]="notificacion.creado_en">
+                {{ formatearFecha(notificacion.creado_en) }}
+              </time>
+              @if (notificacion.leido_en === null) {
+                <button
+                  class="notificacion-marcar"
+                  type="button"
+                  (click)="marcarLeida(notificacion)"
+                >
+                  Marcar como leída
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

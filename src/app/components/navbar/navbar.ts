@@ -2,9 +2,10 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Rol } from '../../models/rol';
 import { Brand } from '../brand/brand';
+import { Notificaciones } from '../notificaciones/notificaciones';
 
 @Component({
-  imports: [Brand, RouterLink],
+  imports: [Brand, Notificaciones, RouterLink],
   selector: 'app-navbar',
   styleUrl: './navbar.scss',
   templateUrl: './navbar.html',
