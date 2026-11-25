@@ -88,4 +88,13 @@ export class Conversacion {
       this.enviando.set(false);
     }
   }
+
+  enviarConEnter(evento: Event, campo: HTMLTextAreaElement): void {
+    // Con Mayúsculas se respeta el salto de línea; sin ella, Enter envía.
+    if ((evento as KeyboardEvent).shiftKey) {
+      return;
+    }
+
+    void this.enviar(evento, campo);
+  }
 }

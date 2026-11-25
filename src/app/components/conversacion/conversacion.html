@@ -33,6 +33,7 @@
       name="mensaje"
       rows="2"
       [disabled]="enviando()"
+      (keydown.enter)="enviarConEnter($event, campo)"
     ></textarea>
     <button class="mensaje-enviar" type="submit" [disabled]="enviando()">Enviar</button>
   </form>
