@@ -1,8 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Mensaje } from '../../models/mensaje';
 import { AuthService } from '../../services/auth.service';
 import { ConversacionesService } from '../../services/conversaciones.service';
+import { SocketService } from '../../services/socket.service';
 
 @Component({
   imports: [RouterLink],
@@ -12,6 +14,8 @@ import { ConversacionesService } from '../../services/conversaciones.service';
 })
 export class Conversacion {
   private readonly conversacionesService = inject(ConversacionesService);
+  private readonly socketService = inject(SocketService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly conversacionId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   private readonly usuarioId = inject(AuthService).usuarioId;
   private readonly formatoHora = new Intl.DateTimeFormat('es-ES', {
@@ -24,17 +28,42 @@ export class Conversacion {
   readonly enviando = signal(false);
 
   constructor() {
+    this.socketService.unirse(this.conversacionId);
+    this.destroyRef.onDestroy(() => this.socketService.salir(this.conversacionId));
+
+    this.socketService
+      .escucharMensajes()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((mensaje) => this.agregarMensaje(mensaje));
+
     void this.cargarMensajes();
   }
 
   async cargarMensajes(): Promise<void> {
     // Esta consulta es la que marca como leídos los mensajes recibidos del otro participante.
-    this.mensajes.set(await this.conversacionesService.obtenerMensajes(this.conversacionId));
+    const historial = await this.conversacionesService.obtenerMensajes(this.conversacionId);
+
+    // Un mensaje puede llegar por socket mientras la consulta está en vuelo: se conserva al final.
+    this.mensajes.update((actuales) => {
+      const enHistorial = new Set(historial.map((mensaje) => mensaje.id));
+      return [...historial, ...actuales.filter((mensaje) => !enHistorial.has(mensaje.id))];
+    });
     this.cargando.set(false);
   }
 
   esPropio(mensaje: Mensaje): boolean {
     return mensaje.emisor_id === this.usuarioId();
+  }
+
+  private agregarMensaje(mensaje: Mensaje): void {
+    if (mensaje.conversacion_id !== this.conversacionId) {
+      return;
+    }
+
+    // Quien envía también recibe su mensaje por la sala de la conversación: el id lo deduplica.
+    this.mensajes.update((actuales) =>
+      actuales.some((guardado) => guardado.id === mensaje.id) ? actuales : [...actuales, mensaje],
+    );
   }
 
   hora(marca: string): string {
@@ -53,7 +82,7 @@ export class Conversacion {
 
     try {
       const mensaje = await this.conversacionesService.enviarMensaje(this.conversacionId, texto);
-      this.mensajes.update((actuales) => [...actuales, mensaje]);
+      this.agregarMensaje(mensaje);
       campo.value = '';
     } finally {
       this.enviando.set(false);
