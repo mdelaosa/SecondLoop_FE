@@ -1,5 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { Articulo } from '../../../models/articulo';
+import { ETIQUETA_CONSERVACION, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../../models/enums';
+import { fechaRelativa } from '../../../utils/fecha-relativa';
 
 @Component({
   selector: 'app-articulo-sobre',
@@ -11,11 +13,16 @@ export class ArticuloSobre {
 
   protected readonly detalles = computed(() => {
     const a = this.articulo();
-    return [
-      { etiqueta: 'Categoría', valor: a.categoria },
-      { etiqueta: 'Estado', valor: a.estado },
-      { etiqueta: 'Talla', valor: a.talla },
-      { etiqueta: 'Publicado', valor: a.publicado },
+    const filas = [
+      { etiqueta: 'Categoría', valor: a.categoria_nombre },
+      { etiqueta: 'Estado', valor: ETIQUETA_CONSERVACION[a.estado_conservacion] },
+      { etiqueta: 'Talla', valor: ETIQUETA_TALLA[a.talla] },
+      { etiqueta: 'Género', valor: ETIQUETA_GENERO[a.genero] },
     ];
+    if (a.marca) {
+      filas.push({ etiqueta: 'Marca', valor: a.marca });
+    }
+    filas.push({ etiqueta: 'Publicado', valor: fechaRelativa(a.publicado_en) });
+    return filas;
   });
 }

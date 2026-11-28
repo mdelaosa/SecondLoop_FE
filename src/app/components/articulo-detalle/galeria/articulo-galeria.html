@@ -1,6 +1,10 @@
 <section class="galeria" aria-label="Fotos del artículo">
   <div class="galeria__principal">
-    <img class="galeria__imagen" [src]="imagenActual()" [alt]="titulo()" />
+    @if (imagenActual(); as imagen) {
+      <img class="galeria__imagen" [src]="imagen" [alt]="titulo()" />
+    } @else {
+      <div class="galeria__imagen galeria__imagen--vacia">Sin fotos</div>
+    }
 
     <button
       type="button"
@@ -13,7 +17,9 @@
       <img src="assets/articulo-detalle/icon-heart.svg" alt="" width="20" height="20" />
     </button>
 
-    <span class="galeria__contador">{{ seleccionada() + 1 }} / {{ imagenes().length }}</span>
+    @if (imagenes().length > 0) {
+      <span class="galeria__contador">{{ seleccionada() + 1 }} / {{ imagenes().length }}</span>
+    }
   </div>
 
   <div class="galeria__miniaturas">

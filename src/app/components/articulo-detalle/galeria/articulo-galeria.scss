@@ -118,3 +118,11 @@
     width: 82px;
   }
 }
+
+.galeria__imagen--vacia {
+  display: grid;
+  place-items: center;
+  background: var(--sl-border);
+  font-size: 14px;
+  color: var(--sl-text-muted);
+}

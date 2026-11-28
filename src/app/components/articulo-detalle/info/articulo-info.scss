@@ -43,6 +43,17 @@ button {
     line-height: 37.5px;
   }
 
+  &__aviso {
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fdecea;
+    font-size: 11px;
+    font-weight: 600;
+    color: #a1362b;
+  }
+
   &__etiquetas {
     display: flex;
     flex-wrap: wrap;
@@ -86,6 +97,7 @@ button {
     height: 46px;
     border-radius: 50%;
     background: #b77b5e;
+    object-fit: cover;
     font-size: 11px;
     font-weight: 700;
     color: #fff;
@@ -114,7 +126,7 @@ button {
     color: #888984;
   }
 
-  &__respuesta {
+  &__provincia {
     padding-top: 4px;
     font-size: 8px;
     line-height: 12px;
@@ -132,12 +144,13 @@ button {
     font-weight: 600;
     line-height: 15px;
     color: var(--sl-primary);
+    text-decoration: none;
   }
 }
 
 .acciones {
   display: grid;
-  grid-template-columns: 293fr 176fr;
+  grid-template-columns: 1fr;
   gap: 9px;
   padding-top: 19px;
 }
@@ -165,52 +178,9 @@ button {
     }
   }
 
-  &--secundario {
-    background: #fff;
-    font-size: 12px;
-    line-height: 18px;
-    color: var(--sl-primary);
-
-    &:hover {
-      background: #eef5f1;
-    }
-  }
-}
-
-.protegida {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
-  align-items: center;
-  gap: 10px;
-  margin-top: 11px;
-  padding: 13px 14px;
-  border: 0;
-  border-radius: 11px;
-  background: #eef5f1;
-  text-align: left;
-
-  &__icono {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: #fff;
-  }
-
-  &__texto {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 8px;
-    line-height: 12px;
-    color: #7f837d;
-
-    strong {
-      font-size: 10px;
-      line-height: 15px;
-      color: var(--sl-text);
-    }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }
 
@@ -229,7 +199,6 @@ button {
 }
 
 .boton:focus-visible,
-.protegida:focus-visible,
 .reportar:focus-visible,
 .vendedor__perfil:focus-visible {
   outline: 3px solid rgba(0, 103, 91, 0.35);
