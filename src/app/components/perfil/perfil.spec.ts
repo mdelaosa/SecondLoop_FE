@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Perfil } from './perfil';
 
@@ -7,6 +7,7 @@ function crear(propio: boolean) {
   TestBed.configureTestingModule({
     imports: [Perfil],
     providers: [
+      provideRouter([]),
       {
         provide: ActivatedRoute,
         useValue: {
@@ -40,5 +41,19 @@ describe('Perfil', () => {
     expect(el.textContent).not.toContain('@');
     expect(el.textContent).not.toContain('Editar perfil');
     expect(el.textContent).toContain('Reportar usuario');
+  });
+
+  it('calcula la media con las puntuaciones que el back manda como texto', () => {
+    const { component, el } = crear(false);
+    expect(component.numValoraciones()).toBe(4);
+    expect(component.media()).toBeCloseTo(4.75);
+    expect(el.querySelector('.stat__valor')?.textContent).toContain('4,8');
+  });
+
+  it('formatea el precio y enlaza cada prenda con su detalle', () => {
+    const { el } = crear(false);
+    const card = el.querySelector<HTMLAnchorElement>('.card')!;
+    expect(card.getAttribute('href')).toBe('/articulo/1');
+    expect(card.querySelector('.card__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
   });
 });

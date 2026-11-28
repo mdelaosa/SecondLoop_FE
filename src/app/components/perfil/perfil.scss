@@ -71,7 +71,9 @@ button {
 }
 
 .btn-primario {
+  display: inline-block;
   margin-top: 24px;
+  text-decoration: none;
   padding: 11px 18px;
   border: 1px solid var(--sl-verde);
   border-radius: var(--sl-pill);
@@ -162,6 +164,18 @@ button {
 }
 
 .card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+
+  &__sin-foto {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-size: 14px;
+    color: var(--sl-text-muted, #73746f);
+  }
+
   &__foto {
     position: relative;
     height: 380px;

@@ -1,8 +1,10 @@
-export type Talla = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'UNICA';
-export type Genero = 'H' | 'M' | 'UNISEX';
-export type EstadoArticulo = 'BORRADOR' | 'PUBLICADO' | 'EN_REVISION' | 'RETIRADO' | 'VENDIDO';
+import { EstadoArticulo, EstadoConservacion, Genero, Talla } from '../../models/enums';
 
-/** Datos visibles de cualquier usuario (perfil público). */
+/**
+ * Datos visibles de cualquier usuario (perfil público).
+ * Nombres de la tabla `usuarios` del back. Nunca incluye email, nombre real,
+ * código postal ni contraseña.
+ */
 export interface UsuarioPublico {
   id: number;
   username: string;
@@ -11,11 +13,9 @@ export interface UsuarioPublico {
   localizacion: string;
   /** Fecha ISO. */
   creado_en: string;
-  valoracion_media: number;
-  num_valoraciones: number;
 }
 
-/** Datos extra que solo ve el propio usuario. */
+/** Datos extra que solo ve el propio usuario (GET /api/usuarios/perfil). */
 export interface UsuarioPropio extends UsuarioPublico {
   nombre: string;
   apellidos: string;
@@ -24,27 +24,44 @@ export interface UsuarioPropio extends UsuarioPublico {
 
 export type Usuario = UsuarioPublico | UsuarioPropio;
 
-export interface EmisorValoracion {
-  username: string;
-  foto: string | null;
-}
-
+/**
+ * GET /api/valoraciones/usuarios/:id (tabla `valoraciones`).
+ * emisor_username y emisor_foto están propuestos al back (JOIN con usuarios);
+ * hoy solo llega emisor_id.
+ */
 export interface Valoracion {
-  /** 1-5 */
-  puntuacion: number;
-  comentario: string;
+  id: number;
+  /** DECIMAL(3,2): mysql2 lo devuelve como texto ("5.00") salvo que el pool use decimalNumbers. */
+  puntuacion: number | string;
+  comentario: string | null;
   /** Fecha ISO. */
-  fecha: string;
-  emisor: EmisorValoracion;
+  creado_en: string;
+  receptor_id: number;
+  /** null si el emisor borró su cuenta. */
+  emisor_id: number | null;
+  emisor_username?: string;
+  emisor_foto?: string | null;
 }
 
-export interface Articulo {
+export interface FotoArticulo {
+  id: number;
+  imagen: string;
+}
+
+/**
+ * Artículo en un listado: forma de GET /api/articulos/propios
+ * (rama feature/rutas-articulos del back).
+ */
+export interface ArticuloPerfil {
   id: number;
   titulo: string;
-  precio: number;
+  /** DECIMAL: puede llegar como texto. */
+  precio: number | string;
   talla: Talla;
   genero: Genero;
-  marca?: string;
-  foto_principal: string;
+  marca: string | null;
+  estado_conservacion: EstadoConservacion;
   estado: EstadoArticulo;
+  categoria_nombre: string;
+  fotos: FotoArticulo[];
 }

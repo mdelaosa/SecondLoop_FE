@@ -1,31 +1,29 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, map, switchMap } from 'rxjs';
-import { Articulo, EstadoArticulo, Genero, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
+import { ETIQUETA_ESTADO_ARTICULO, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
+import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
 
 type Pestana = 'armario' | 'valoraciones';
 
-const ETIQUETA_ESTADO: Record<EstadoArticulo, string> = {
-  BORRADOR: 'Borrador',
-  PUBLICADO: 'Publicado',
-  EN_REVISION: 'En revisión',
-  RETIRADO: 'Retirado',
-  VENDIDO: 'Vendido',
-};
-
-const ETIQUETA_GENERO: Record<Genero, string> = { H: 'Hombre', M: 'Mujer', UNISEX: 'Unisex' };
-
 interface DatosPerfil {
   usuario: Usuario;
-  articulos: Articulo[];
+  articulos: ArticuloPerfil[];
   valoraciones: Valoracion[];
 }
 
+const formatoPrecio = new Intl.NumberFormat('es-ES', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
 @Component({
   selector: 'app-perfil',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
@@ -68,18 +66,30 @@ export class Perfil {
     return this.usuarioPropio()?.nombre ?? u.username.split(' ')[0];
   });
 
+  /** Puntuaciones como número: el back manda el DECIMAL como texto ("5.00"). */
+  private readonly puntuaciones = computed(() => this.valoraciones().map((v) => Number(v.puntuacion)));
+
+  readonly numValoraciones = computed(() => this.puntuaciones().length);
+
+  /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
+  readonly media = computed(() => {
+    const p = this.puntuaciones();
+    return p.length ? p.reduce((suma, n) => suma + n, 0) / p.length : null;
+  });
+
   /** Reparto de puntuaciones 5→1 para el resumen. */
   readonly resumen = computed(() => {
-    const vals = this.valoraciones();
-    const total = vals.length || 1;
+    const p = this.puntuaciones();
+    const total = p.length || 1;
     return [5, 4, 3, 2, 1].map((estrellas) => {
-      const cantidad = vals.filter((v) => v.puntuacion === estrellas).length;
+      const cantidad = p.filter((n) => Math.round(n) === estrellas).length;
       return { estrellas, cantidad, porcentaje: (cantidad / total) * 100 };
     });
   });
 
-  readonly etiquetaEstado = ETIQUETA_ESTADO;
+  readonly etiquetaEstado = ETIQUETA_ESTADO_ARTICULO;
   readonly etiquetaGenero = ETIQUETA_GENERO;
+  readonly etiquetaTalla = ETIQUETA_TALLA;
 
   iniciales(nombre: string): string {
     return nombre
@@ -102,8 +112,16 @@ export class Perfil {
     return new Date(fechaIso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  estrellas(puntuacion: number): string {
-    const n = Math.round(puntuacion);
+  precio(precio: number | string): string {
+    return formatoPrecio.format(Number(precio));
+  }
+
+  fotoPrincipal(a: ArticuloPerfil): string | null {
+    return a.fotos[0]?.imagen ?? null;
+  }
+
+  estrellas(puntuacion: number | string): string {
+    const n = Math.round(Number(puntuacion));
     return '★'.repeat(n) + '☆'.repeat(5 - n);
   }
 
