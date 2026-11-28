@@ -1,1 +1,67 @@
-<p>admin-usuarios works!</p>
+<header class="cabecera">
+  <p class="antetitulo">Control de plataforma</p>
+  <h1>Gestión de usuarios</h1>
+  <p class="subtitulo">Administra la estructura y el acceso de la plataforma.</p>
+</header>
+
+<section class="panel">
+  <div class="panel-cabecera">
+    <div>
+      <h2>Usuarios registrados</h2>
+      <p class="nota">{{ usuarios.length }} cuentas en total</p>
+    </div>
+    <input class="buscador" type="search" placeholder="Buscar usuario" (input)="buscar($event)">
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Usuario</th>
+        <th>Rol</th>
+        <th>Estado</th>
+        <th>Registro</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (usuario of usuariosFiltrados; track usuario.id) {
+        <tr>
+          <td>
+            <div class="usuario">
+              <span class="avatar">{{ iniciales(usuario) }}</span>
+              <div>
+                <p class="nombre">{{ usuario.nombre }} {{ usuario.apellidos }}</p>
+                <p class="nota">&#64;{{ usuario.username }}</p>
+              </div>
+            </div>
+          </td>
+          <td>
+            <select (change)="cambiarRol(usuario, $event)">
+              @for (rol of roles; track rol) {
+                <option [value]="rol" [selected]="rol === usuario.rol">{{ rol }}</option>
+              }
+            </select>
+          </td>
+          <td>
+            @if (usuario.esta_activo) {
+              <span class="estado activo">Activo</span>
+            } @else {
+              <span class="estado suspendido">Suspendido</span>
+            }
+          </td>
+          <td>{{ usuario.creado_en }}</td>
+          <td>
+            <button class="accion" type="button" (click)="alternarEstado(usuario)">
+              {{ usuario.esta_activo ? 'Suspender' : 'Activar' }}
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="vacio">No hay usuarios que coincidan con la búsqueda</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>
+
