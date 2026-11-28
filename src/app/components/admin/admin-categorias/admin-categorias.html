@@ -1,1 +1,33 @@
-<p>admin-categorias works!</p>
+<header class="cabecera">
+  <p class="antetitulo">Control de plataforma</p>
+  <h1>Categorías</h1>
+  <p class="subtitulo">Organiza el catálogo de prendas de SecondLoop.</p>
+</header>
+
+<section class="panel">
+  <div class="panel-cabecera">
+    <div>
+      <h2>Catálogo de categorías</h2>
+      <p class="nota">{{ categorias.length }} categorías activas</p>
+    </div>
+    <form class="nueva" (submit)="$event.preventDefault(); anadir()">
+      <input type="text" placeholder="Nueva categoría" [value]="nuevaCategoria" (input)="escribir($event)">
+      <button type="submit" [disabled]="!nuevaCategoria.trim()">Añadir</button>
+    </form>
+  </div>
+
+  <div class="rejilla">
+    @for (categoria of categorias; track categoria.id) {
+      <article class="tarjeta">
+        <div>
+          <p class="nombre">{{ categoria.nombre }}</p>
+          <p class="nota">{{ categoria.articulos }} artículos</p>
+        </div>
+        <button class="eliminar" type="button" (click)="eliminar(categoria)" aria-label="Eliminar categoría">✕</button>
+      </article>
+    } @empty {
+      <p class="vacio">Todavía no hay categorías</p>
+    }
+  </div>
+</section>
+
