@@ -65,7 +65,7 @@
                   >
                     Todas
                   </button>
-                  @for (size of sizes; track size) {
+                  @for (size of sizes(); track size) {
                     <button
                       class="filter-option"
                       type="button"
@@ -117,7 +117,7 @@
                   >
                     Todas
                   </button>
-                  @for (gender of genders; track gender.value) {
+                  @for (gender of genders(); track gender.value) {
                     <button
                       class="filter-option"
                       type="button"
@@ -169,7 +169,7 @@
                   >
                     Todas
                   </button>
-                  @for (group of categoryGroups; track group.label) {
+                  @for (group of categoryGroups(); track group.label) {
                     <div class="filter-option-group" role="group" [attr.aria-label]="group.label">
                       <span class="filter-group-label">{{ group.label }}</span>
                       @for (category of group.categories; track category) {
@@ -226,7 +226,7 @@
                   >
                     Todos
                   </button>
-                  @for (condition of conditions; track condition) {
+                  @for (condition of conditions(); track condition) {
                     <button
                       class="filter-option"
                       type="button"
@@ -251,41 +251,46 @@
     </div>
 
     <section class="results" aria-label="Artículos disponibles">
-      <div class="product-grid">
-        @for (product of filteredProducts(); track product.id) {
-          <article class="product-card">
-            <div
-              class="product-image-placeholder"
-              role="img"
-              [attr.aria-label]="'Imagen pendiente: ' + product.name"
-            >
-              <span class="condition-badge">{{ product.condition }}</span>
-              <button
-                class="favorite-toggle"
-                type="button"
-                [attr.aria-label]="
-                  isFavorite(product.id)
-                    ? 'Quitar ' + product.name + ' de favoritos'
-                    : 'Guardar ' + product.name + ' en favoritos'
-                "
-                [attr.aria-pressed]="isFavorite(product.id)"
-                (click)="toggleFavorite(product.id)"
-              >
-                <span aria-hidden="true">{{ isFavorite(product.id) ? '♥' : '♡' }}</span>
-              </button>
-            </div>
+      @if (loading()) {
+        <p class="loading-state" role="status">Cargando artículos...</p>
+      } @else if (loadError()) {
+        <p class="error-state" role="alert">{{ loadError() }}</p>
+      } @else {
+        <div class="product-grid">
+          @for (product of filteredProducts(); track product.id) {
+            <article class="product-card">
+              <div class="product-image-placeholder">
+                @if (product.imageUrl) {
+                  <img class="product-image" [src]="product.imageUrl" [alt]="product.name" />
+                }
+                <span class="condition-badge">{{ product.condition }}</span>
+                <button
+                  class="favorite-toggle"
+                  type="button"
+                  [attr.aria-label]="
+                    isFavorite(product.id)
+                      ? 'Quitar ' + product.name + ' de favoritos'
+                      : 'Guardar ' + product.name + ' en favoritos'
+                  "
+                  [attr.aria-pressed]="isFavorite(product.id)"
+                  (click)="toggleFavorite(product.id)"
+                >
+                  <span aria-hidden="true">{{ isFavorite(product.id) ? '♥' : '♡' }}</span>
+                </button>
+              </div>
 
-            <div class="product-details">
-              <p class="product-brand">{{ product.brand }}</p>
-              <h2>{{ product.name }}</h2>
-              <p class="product-meta">{{ product.size }} · {{ product.gender }}</p>
-              <p class="product-price">{{ product.price }} €</p>
-            </div>
-          </article>
-        } @empty {
-          <p class="empty-state">No encontramos artículos que coincidan con tu búsqueda.</p>
-        }
-      </div>
+              <div class="product-details">
+                <p class="product-brand">{{ product.brand }}</p>
+                <h2>{{ product.name }}</h2>
+                <p class="product-meta">{{ product.size }} · {{ product.gender }}</p>
+                <p class="product-price">{{ product.price }} €</p>
+              </div>
+            </article>
+          } @empty {
+            <p class="empty-state">No encontramos artículos que coincidan con tu búsqueda.</p>
+          }
+        </div>
+      }
     </section>
   </section>
 </main>

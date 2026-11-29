@@ -1,25 +1,77 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Explore } from './explore';
+import type { ApiArticle } from './explore.service';
+
+const article = (
+  id: number,
+  titulo: string,
+  talla: string,
+  genero: ApiArticle['genero'],
+  categoria_nombre: string,
+  precio: number,
+  estado_conservacion: ApiArticle['estado_conservacion'],
+  marca: string,
+): ApiArticle => ({
+  id,
+  titulo,
+  descripcion: '',
+  talla,
+  genero,
+  categoria_nombre,
+  precio,
+  estado_conservacion,
+  marca,
+  fotos: [],
+});
+
+const apiArticles: ApiArticle[] = [
+  {
+    ...article(1, 'Blazer de lino crudo', 'M', 'M', 'Trajes y americanas', 38, 'BUEN_ESTADO', 'Massimo Dutti'),
+    fotos: [{ id: 1, imagen: 'https://example.com/blazer-lino.jpg' }],
+  },
+  article(2, 'Abrigo lana camel', 'L', 'H', 'Chaquetas, abrigos y cazadoras', 62, 'COMO_NUEVO', 'COS'),
+  article(3, 'Chaqueta negra fluida', 'M', 'M', 'Chaquetas, abrigos y cazadoras', 45, 'BUEN_ESTADO', 'Arket'),
+  article(4, 'Traje gris grafito', 'XL', 'H', 'Trajes y americanas', 89, 'NUEVO', 'Suitsupply'),
+  article(5, 'Jersey color block', 'S', 'UNISEX', 'Jerséis, punto y sudaderas', 24, 'COMO_NUEVO', 'Thinking MU'),
+  article(6, 'Gabardina negra', 'L', 'H', 'Chaquetas, abrigos y cazadoras', 49, 'BUEN_ESTADO', 'Weekday'),
+  article(7, 'Vestido midi negro', 'M', 'M', 'Vestidos y monos (mujer)', 42, 'BUEN_ESTADO', 'Alohas'),
+  article(8, 'Chaqueta workwear', 'XL', 'H', 'Chaquetas, abrigos y cazadoras', 55, 'BUEN_ESTADO', 'Carhartt WIP'),
+];
 
 describe('Explore', () => {
   let component: Explore;
   let fixture: ComponentFixture<Explore>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Explore],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Explore);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    const request = httpMock.expectOne('http://localhost:3000/api/articulos');
+    expect(request.request.method).toBe('GET');
+    request.flush(apiArticles);
+    fixture.detectChanges();
   });
 
-  it('should render the search screen with eight placeholder cards', () => {
+  it('should render articles returned by the API', () => {
     expect(component).toBeTruthy();
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(8);
     expect(fixture.nativeElement.querySelector('.search-icon')?.getAttribute('src')).toBe(
       '/assets/icon-lupa.svg',
+    );
+    expect(fixture.nativeElement.querySelector('.product-card h2')?.textContent).toContain(
+      'Blazer de lino crudo',
+    );
+    expect(fixture.nativeElement.querySelector('.product-image')?.getAttribute('src')).toBe(
+      'https://example.com/blazer-lino.jpg',
     );
     expect(fixture.nativeElement.querySelector('app-navbar')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('app-footer')).toBeFalsy();
@@ -49,7 +101,7 @@ describe('Explore', () => {
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(8);
   });
 
-  it('should provide the requested sizes, genders, and grouped categories', () => {
+  it('should provide filter options from the loaded articles', () => {
     component.filtersOpen.set(true);
     fixture.detectChanges();
 
@@ -81,11 +133,10 @@ describe('Explore', () => {
       element.querySelectorAll<HTMLElement>('#category-options [role="option"]'),
     ).map((option) => option.textContent?.trim());
 
-    expect(sizeOptions).toEqual(['Todas', 'XS', 'S', 'M', 'L', 'XL']);
+    expect(sizeOptions).toEqual(['Todas', 'S', 'M', 'L', 'XL']);
     expect(genderOptions).toEqual(['Todas', 'Mujer', 'Hombre', 'Unisex']);
-    expect(element.querySelector('#category-options [aria-label="Ropa"]')).toBeTruthy();
-    expect(element.querySelector('#category-options [aria-label="Accesorios"]')).toBeTruthy();
-    expect(categoryOptions).toHaveLength(17);
+    expect(element.querySelector('#category-options [aria-label="Categorías"]')).toBeTruthy();
+    expect(categoryOptions).toHaveLength(5);
     expect(sizeOptions.some((size) => Number.isInteger(Number(size)))).toBe(false);
   });
 

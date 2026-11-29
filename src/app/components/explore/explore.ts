@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ApiArticle, ExploreService } from './explore.service';
 
 type Gender = 'Mujer' | 'Hombre' | 'Unisex';
 type FilterName = 'size' | 'gender' | 'category' | 'condition';
@@ -12,6 +21,8 @@ interface Product {
   category: string;
   price: number;
   condition: string;
+  description: string;
+  imageUrl: string | null;
 }
 
 @Component({
@@ -20,125 +31,37 @@ interface Product {
   styleUrl: './explore.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Explore {
-  readonly products: Product[] = [
-    {
-      id: 1,
-      brand: 'Massimo Dutti',
-      name: 'Blazer de lino crudo',
-      size: 'M',
-      gender: 'Mujer',
-      category: 'Trajes y americanas',
-      price: 38,
-      condition: 'Muy buen estado',
-    },
-    {
-      id: 2,
-      brand: 'COS',
-      name: 'Abrigo lana camel',
-      size: 'L',
-      gender: 'Hombre',
-      category: 'Chaquetas, abrigos y cazadoras',
-      price: 62,
-      condition: 'Como nuevo',
-    },
-    {
-      id: 3,
-      brand: 'Arket',
-      name: 'Chaqueta negra fluida',
-      size: 'M',
-      gender: 'Mujer',
-      category: 'Chaquetas, abrigos y cazadoras',
-      price: 45,
-      condition: 'Muy buen estado',
-    },
-    {
-      id: 4,
-      brand: 'Suitsupply',
-      name: 'Traje gris grafito',
-      size: 'XL',
-      gender: 'Hombre',
-      category: 'Trajes y americanas',
-      price: 89,
-      condition: 'Buen estado',
-    },
-    {
-      id: 5,
-      brand: 'Thinking MU',
-      name: 'Jersey color block',
-      size: 'S',
-      gender: 'Mujer',
-      category: 'Jerséis, punto y sudaderas',
-      price: 24,
-      condition: 'Como nuevo',
-    },
-    {
-      id: 6,
-      brand: 'Weekday',
-      name: 'Gabardina negra',
-      size: 'L',
-      gender: 'Hombre',
-      category: 'Chaquetas, abrigos y cazadoras',
-      price: 49,
-      condition: 'Muy buen estado',
-    },
-    {
-      id: 7,
-      brand: 'Alohas',
-      name: 'Vestido midi negro',
-      size: 'M',
-      gender: 'Mujer',
-      category: 'Vestidos y monos (mujer)',
-      price: 42,
-      condition: 'Muy buen estado',
-    },
-    {
-      id: 8,
-      brand: 'Carhartt WIP',
-      name: 'Chaqueta workwear',
-      size: 'XL',
-      gender: 'Hombre',
-      category: 'Chaquetas, abrigos y cazadoras',
-      price: 55,
-      condition: 'Buen estado',
-    },
-  ];
+export class Explore implements OnInit {
+  private readonly exploreService = inject(ExploreService);
 
-  readonly sizes = ['XS', 'S', 'M', 'L', 'XL'];
-  readonly genders: { value: Gender; label: string }[] = [
-    { value: 'Mujer', label: 'Mujer' },
-    { value: 'Hombre', label: 'Hombre' },
-    { value: 'Unisex', label: 'Unisex' },
-  ];
-  readonly categoryGroups = [
-    {
-      label: 'Ropa',
-      categories: [
-        'Camisetas y tops',
-        'Camisas y blusas',
-        'Jerséis, punto y sudaderas',
-        'Chaquetas, abrigos y cazadoras',
-        'Vestidos y monos',
-        'Faldas',
-        'Pantalones y vaqueros',
-        'Shorts y bermudas',
-        'Trajes y americanas',
-      ],
-    },
-    {
-      label: 'Accesorios',
-      categories: [
-        'Bolsos y mochilas',
-        'Cinturones',
-        'Gorros, gorras y sombreros',
-        'Bufandas, guantes y pañuelos',
-        'Gafas de sol',
-        'Joyería y bisutería',
-        'Relojes',
-      ],
-    },
-  ];
-  readonly conditions = ['Como nuevo', 'Muy buen estado', 'Buen estado'];
+  readonly products = signal<Product[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal<string | null>(null);
+
+  readonly sizes = computed(() => {
+    const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
+    return [...new Set(this.products().map((product) => product.size))].sort((a, b) => {
+      const aIndex = order.indexOf(a);
+      const bIndex = order.indexOf(b);
+      return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
+    });
+  });
+  readonly genders = computed(() => {
+    const order: Gender[] = ['Mujer', 'Hombre', 'Unisex'];
+    return order
+      .filter((gender) => this.products().some((product) => product.gender === gender))
+      .map((gender) => ({ value: gender, label: gender }));
+  });
+  readonly categoryGroups = computed(() => {
+    const categories = [...new Set(this.products().map((product) => product.category))].sort((a, b) =>
+      a.localeCompare(b, 'es'),
+    );
+    return categories.length ? [{ label: 'Categorías', categories }] : [];
+  });
+  readonly conditions = computed(() => {
+    const order = ['Nuevo', 'Como nuevo', 'Buen estado', 'Aceptable'];
+    return order.filter((condition) => this.products().some((product) => product.condition === condition));
+  });
 
   readonly searchTerm = signal('');
   readonly filtersOpen = signal(false);
@@ -151,6 +74,19 @@ export class Explore {
   readonly selectedCondition = signal('');
   readonly favoriteIds = signal<Set<number>>(new Set());
 
+  ngOnInit(): void {
+    this.exploreService.getArticles().subscribe({
+      next: (articles) => {
+        this.products.set(articles.map((article) => this.toProduct(article)));
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loadError.set('No se pudieron cargar los artículos. Comprueba que el backend esté en marcha.');
+        this.loading.set(false);
+      },
+    });
+  }
+
   readonly filteredProducts = computed(() => {
     const term = this.searchTerm().trim().toLocaleLowerCase('es');
     const size = this.selectedSize();
@@ -158,11 +94,9 @@ export class Explore {
     const category = this.selectedCategory();
     const condition = this.selectedCondition();
 
-    return this.products.filter((product) => {
+    return this.products().filter((product) => {
       const searchableText =
-        `${product.brand} ${product.name} ${product.size} ${product.gender} ${product.condition}`.toLocaleLowerCase(
-          'es',
-        );
+        `${product.brand} ${product.name} ${product.size} ${product.gender} ${product.condition} ${product.description}`.toLocaleLowerCase('es');
 
       return (
         (!term || searchableText.includes(term)) &&
@@ -315,5 +249,33 @@ export class Explore {
       }
       return nextFavorites;
     });
+  }
+
+  private toProduct(article: ApiArticle): Product {
+    const genderLabels: Record<ApiArticle['genero'], Gender> = {
+      H: 'Hombre',
+      M: 'Mujer',
+      UNISEX: 'Unisex',
+    };
+    const conditionLabels: Record<ApiArticle['estado_conservacion'], string> = {
+      NUEVO: 'Nuevo',
+      COMO_NUEVO: 'Como nuevo',
+      BUEN_ESTADO: 'Buen estado',
+      ACEPTABLE: 'Aceptable',
+    };
+    const firstPhoto = article.fotos?.[0]?.imagen;
+
+    return {
+      id: article.id,
+      brand: article.marca ?? '',
+      name: article.titulo,
+      size: article.talla === 'UNICA' ? 'Única' : article.talla,
+      gender: genderLabels[article.genero],
+      category: article.categoria_nombre,
+      price: Number(article.precio),
+      condition: conditionLabels[article.estado_conservacion],
+      description: article.descripcion,
+      imageUrl: firstPhoto && /^https?:\/\//i.test(firstPhoto) ? firstPhoto : null,
+    };
   }
 }
