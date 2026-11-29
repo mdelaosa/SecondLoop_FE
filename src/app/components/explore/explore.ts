@@ -10,7 +10,7 @@ import {
 import { ApiArticle, ExploreService } from './explore.service';
 
 type Gender = 'Mujer' | 'Hombre' | 'Unisex';
-type FilterName = 'size' | 'gender' | 'category' | 'condition';
+type FilterName = 'gender' | 'category' | 'size' | 'condition' | 'location';
 
 interface Product {
   id: number;
@@ -22,6 +22,7 @@ interface Product {
   price: number;
   condition: string;
   description: string;
+  location: string;
   imageUrl: string | null;
 }
 
@@ -62,6 +63,45 @@ export class Explore implements OnInit {
     const order = ['Nuevo', 'Como nuevo', 'Buen estado', 'Aceptable'];
     return order.filter((condition) => this.products().some((product) => product.condition === condition));
   });
+  readonly selectedMaxPrice = signal<number | null>(null);
+  readonly priceBounds = computed(() => {
+    const prices = this.products()
+      .map((product) => product.price)
+      .filter((price) => Number.isFinite(price));
+    return prices.length
+      ? {
+          minimum: Math.floor(Math.min(...prices)),
+          maximum: Math.ceil(Math.max(...prices)),
+        }
+      : { minimum: 0, maximum: 0 };
+  });
+  readonly selectedMinPrice = signal<number | null>(null);
+  readonly priceSliderMin = computed(
+    () => this.selectedMinPrice() ?? this.priceBounds().minimum,
+  );
+  readonly priceSliderMax = computed(
+    () => this.selectedMaxPrice() ?? this.priceBounds().maximum,
+  );
+  readonly priceRangeStart = computed(() => {
+    const { minimum, maximum } = this.priceBounds();
+    return maximum === minimum
+      ? 0
+      : ((this.priceSliderMin() - minimum) / (maximum - minimum)) * 100;
+  });
+  readonly priceRangeEnd = computed(() => {
+    const { minimum, maximum } = this.priceBounds();
+    return maximum === minimum
+      ? 100
+      : ((this.priceSliderMax() - minimum) / (maximum - minimum)) * 100;
+  });
+  readonly selectedPriceLabel = computed(() => {
+    return `Precio: ${this.formatPrice(this.priceSliderMin())} € - ${this.formatPrice(this.priceSliderMax())} €`;
+  });
+  readonly locations = computed(() =>
+    [...new Set(this.products().map((product) => product.location).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'es'),
+    ),
+  );
 
   readonly searchTerm = signal('');
   readonly filtersOpen = signal(false);
@@ -72,6 +112,7 @@ export class Explore implements OnInit {
   readonly selectedGender = signal('');
   readonly selectedCategory = signal('');
   readonly selectedCondition = signal('');
+  readonly selectedLocation = signal('');
   readonly favoriteIds = signal<Set<number>>(new Set());
 
   ngOnInit(): void {
@@ -93,6 +134,9 @@ export class Explore implements OnInit {
     const gender = this.selectedGender();
     const category = this.selectedCategory();
     const condition = this.selectedCondition();
+    const minimumPrice = this.priceSliderMin();
+    const maximumPrice = this.priceSliderMax();
+    const location = this.selectedLocation();
 
     return this.products().filter((product) => {
       const searchableText =
@@ -103,10 +147,30 @@ export class Explore implements OnInit {
         (!size || product.size === size) &&
         (!gender || product.gender === gender) &&
         (!category || product.category === category) &&
-        (!condition || product.condition === condition)
+        (!condition || product.condition === condition) &&
+        product.price >= minimumPrice &&
+        product.price <= maximumPrice &&
+        (!location || product.location === location)
       );
     });
   });
+  readonly hasActiveFilters = computed(
+    () =>
+      !!(
+        this.selectedSize() ||
+        this.selectedGender() ||
+        this.selectedCategory() ||
+        this.selectedCondition() ||
+        this.selectedMinPrice() !== null ||
+        this.selectedMaxPrice() !== null ||
+        this.selectedLocation()
+      ),
+  );
+  readonly resultSummary = computed(() =>
+    this.hasActiveFilters()
+      ? `Mostrando ${this.filteredProducts().length} artículos`
+      : 'Mostrando todos los artículos',
+  );
 
   onSearch(event: Event): void {
     this.searchTerm.set((event.target as HTMLInputElement).value);
@@ -145,9 +209,34 @@ export class Explore implements OnInit {
       case 'condition':
         this.selectedCondition.set(value);
         break;
+      case 'location':
+        this.selectedLocation.set(value);
+        break;
     }
 
     this.openDropdown.set(null);
+  }
+
+  onMinPriceChange(event: Event): void {
+    const slider = event.target as HTMLInputElement;
+    const selectedPrice = Math.min(Number(slider.value), this.priceSliderMax());
+    slider.value = String(selectedPrice);
+    this.selectedMinPrice.set(
+      selectedPrice <= this.priceBounds().minimum ? null : selectedPrice,
+    );
+  }
+
+  onMaxPriceChange(event: Event): void {
+    const slider = event.target as HTMLInputElement;
+    const selectedPrice = Math.max(Number(slider.value), this.priceSliderMin());
+    slider.value = String(selectedPrice);
+    this.selectedMaxPrice.set(
+      selectedPrice >= this.priceBounds().maximum ? null : selectedPrice,
+    );
+  }
+
+  formatPrice(price: number): string {
+    return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(price);
   }
 
   onDropdownKeydown(event: KeyboardEvent, filter: FilterName): void {
@@ -233,6 +322,9 @@ export class Explore implements OnInit {
     this.selectedGender.set('');
     this.selectedCategory.set('');
     this.selectedCondition.set('');
+    this.selectedMinPrice.set(null);
+    this.selectedMaxPrice.set(null);
+    this.selectedLocation.set('');
   }
 
   isFavorite(productId: number): boolean {
@@ -275,6 +367,7 @@ export class Explore implements OnInit {
       price: Number(article.precio),
       condition: conditionLabels[article.estado_conservacion],
       description: article.descripcion,
+      location: article.localizacion ?? '',
       imageUrl: firstPhoto && /^https?:\/\//i.test(firstPhoto) ? firstPhoto : null,
     };
   }

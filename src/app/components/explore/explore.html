@@ -3,7 +3,7 @@
     <p class="eyebrow">Recién llegado</p>
     <h1 id="explore-title">Encuentra tu próxima favorita</h1>
 
-    <div class="search-controls">
+    <div class="search-controls" [class.filters-open]="filtersOpen()">
       <div class="search-toolbar">
         <label class="search-field">
           <span class="visually-hidden">Busca por artículo, marca o estilo</span>
@@ -23,63 +23,19 @@
           aria-controls="explore-filters"
           (click)="toggleFilters()"
         >
-          <img src="/assets/icon-filtros.svg" alt="" />
-          <span>Filtros</span>
+          @if (filtersOpen()) {
+            <span class="filter-close-icon" aria-hidden="true">×</span>
+          } @else {
+            <img src="/assets/icon-filtros.svg" alt="" />
+          }
+          <span>{{ filtersOpen() ? 'Cerrar' : 'Filtros' }}</span>
         </button>
       </div>
 
       @if (filtersOpen()) {
         <section id="explore-filters" class="filter-panel" aria-label="Filtros de artículos">
-          <div class="size-filter filter-field">
-            <span>Talla</span>
-            <div class="filter-dropdown" (keydown)="onDropdownKeydown($event, 'size')">
-              <button
-                class="filter-select"
-                type="button"
-                role="combobox"
-                aria-label="Talla"
-                aria-haspopup="listbox"
-                aria-controls="size-options"
-                [attr.aria-expanded]="isDropdownOpen('size')"
-                (click)="toggleDropdown('size', $event)"
-              >
-                <span class="filter-select-value">{{ selectedSize() || 'Todas' }}</span>
-                <span class="filter-chevron" aria-hidden="true"></span>
-              </button>
-              @if (isDropdownOpen('size')) {
-                <div
-                  id="size-options"
-                  class="filter-options"
-                  [class.filter-options-up]="dropdownOpensUp()"
-                  [style.--dropdown-max-height]="dropdownMaxHeight()"
-                  role="listbox"
-                  aria-label="Talla"
-                >
-                  <button
-                    class="filter-option"
-                    type="button"
-                    role="option"
-                    [attr.aria-selected]="selectedSize() === ''"
-                    [attr.tabindex]="selectedSize() === '' ? 0 : -1"
-                    (click)="selectFilter('size', '')"
-                  >
-                    Todas
-                  </button>
-                  @for (size of sizes(); track size) {
-                    <button
-                      class="filter-option"
-                      type="button"
-                      role="option"
-                      [attr.aria-selected]="selectedSize() === size"
-                      [attr.tabindex]="selectedSize() === size ? 0 : -1"
-                      (click)="selectFilter('size', size)"
-                    >
-                      {{ size }}
-                    </button>
-                  }
-                </div>
-              }
-            </div>
+          <div class="filter-panel-header">
+            <span>FILTROS</span>
           </div>
 
           <div class="gender-filter filter-field">
@@ -191,6 +147,58 @@
             </div>
           </div>
 
+          <div class="size-filter filter-field">
+            <span>Talla</span>
+            <div class="filter-dropdown" (keydown)="onDropdownKeydown($event, 'size')">
+              <button
+                class="filter-select"
+                type="button"
+                role="combobox"
+                aria-label="Talla"
+                aria-haspopup="listbox"
+                aria-controls="size-options"
+                [attr.aria-expanded]="isDropdownOpen('size')"
+                (click)="toggleDropdown('size', $event)"
+              >
+                <span class="filter-select-value">{{ selectedSize() || 'Todas' }}</span>
+                <span class="filter-chevron" aria-hidden="true"></span>
+              </button>
+              @if (isDropdownOpen('size')) {
+                <div
+                  id="size-options"
+                  class="filter-options"
+                  [class.filter-options-up]="dropdownOpensUp()"
+                  [style.--dropdown-max-height]="dropdownMaxHeight()"
+                  role="listbox"
+                  aria-label="Talla"
+                >
+                  <button
+                    class="filter-option"
+                    type="button"
+                    role="option"
+                    [attr.aria-selected]="selectedSize() === ''"
+                    [attr.tabindex]="selectedSize() === '' ? 0 : -1"
+                    (click)="selectFilter('size', '')"
+                  >
+                    Todas
+                  </button>
+                  @for (size of sizes(); track size) {
+                    <button
+                      class="filter-option"
+                      type="button"
+                      role="option"
+                      [attr.aria-selected]="selectedSize() === size"
+                      [attr.tabindex]="selectedSize() === size ? 0 : -1"
+                      (click)="selectFilter('size', size)"
+                    >
+                      {{ size }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
           <div class="condition-filter filter-field">
             <span>Estado</span>
             <div class="filter-dropdown" (keydown)="onDropdownKeydown($event, 'condition')">
@@ -243,9 +251,106 @@
             </div>
           </div>
 
-          <button class="clear-filters" type="button" (click)="clearFilters()">
-            Limpiar filtros
-          </button>
+          <div class="price-filter filter-field">
+            <span>{{ selectedPriceLabel() }}</span>
+            <div
+              class="price-range-control"
+              [style.--range-start]="priceRangeStart() + '%'"
+              [style.--range-end]="priceRangeEnd() + '%'"
+            >
+              <span class="price-range-track" aria-hidden="true"></span>
+              <input
+                class="price-range-slider price-range-min"
+                type="range"
+                aria-label="Precio mínimo"
+                [attr.aria-valuetext]="selectedPriceLabel()"
+                [min]="priceBounds().minimum"
+                [max]="priceBounds().maximum"
+                [value]="priceSliderMin()"
+                step="1"
+                (input)="onMinPriceChange($event)"
+              />
+              <input
+                class="price-range-slider price-range-max"
+                type="range"
+                aria-label="Precio máximo"
+                [attr.aria-valuetext]="selectedPriceLabel()"
+                [min]="priceBounds().minimum"
+                [max]="priceBounds().maximum"
+                [value]="priceSliderMax()"
+                step="1"
+                (input)="onMaxPriceChange($event)"
+              />
+            </div>
+            <div class="price-range-bounds" aria-hidden="true">
+              <span>{{ formatPrice(priceBounds().minimum) }} €</span>
+              <span>{{ formatPrice(priceBounds().maximum) }} €</span>
+            </div>
+          </div>
+
+          <div class="location-filter filter-field">
+            <span>Ubicación</span>
+            <div class="filter-dropdown" (keydown)="onDropdownKeydown($event, 'location')">
+              <button
+                class="filter-select"
+                type="button"
+                role="combobox"
+                aria-label="Ubicación"
+                aria-haspopup="listbox"
+                aria-controls="location-options"
+                [attr.aria-expanded]="isDropdownOpen('location')"
+                (click)="toggleDropdown('location', $event)"
+              >
+                <span class="filter-select-value">{{ selectedLocation() || 'Todas' }}</span>
+                <span class="filter-chevron" aria-hidden="true"></span>
+              </button>
+              @if (isDropdownOpen('location')) {
+                <div
+                  id="location-options"
+                  class="filter-options"
+                  [class.filter-options-up]="dropdownOpensUp()"
+                  [style.--dropdown-max-height]="dropdownMaxHeight()"
+                  role="listbox"
+                  aria-label="Ubicación"
+                >
+                  <button
+                    class="filter-option"
+                    type="button"
+                    role="option"
+                    [attr.aria-selected]="selectedLocation() === ''"
+                    [attr.tabindex]="selectedLocation() === '' ? 0 : -1"
+                    (click)="selectFilter('location', '')"
+                  >
+                    Todas
+                  </button>
+                  @for (location of locations(); track location) {
+                    <button
+                      class="filter-option"
+                      type="button"
+                      role="option"
+                      [attr.aria-selected]="selectedLocation() === location"
+                      [attr.tabindex]="selectedLocation() === location ? 0 : -1"
+                      (click)="selectFilter('location', location)"
+                    >
+                      {{ location }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="filter-panel-footer">
+            <span>{{ resultSummary() }}</span>
+            @if (hasActiveFilters()) {
+              <button class="clear-filters" type="button" (click)="clearFilters()">
+                Limpiar filtros
+              </button>
+            }
+            <button class="filter-toggle apply-filters" type="button" (click)="toggleFilters()">
+              Ver resultados <span aria-hidden="true">›</span>
+            </button>
+          </div>
         </section>
       }
     </div>

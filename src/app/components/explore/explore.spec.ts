@@ -13,6 +13,7 @@ const article = (
   precio: number,
   estado_conservacion: ApiArticle['estado_conservacion'],
   marca: string,
+  localizacion = 'Madrid',
 ): ApiArticle => ({
   id,
   titulo,
@@ -23,9 +24,11 @@ const article = (
   precio,
   estado_conservacion,
   marca,
+  localizacion,
   fotos: [],
 });
 
+// Datos de prueba: no llaman a la API, para pruebas automatizadas. Se usan en el test de Explore para simular la respuesta de la API.
 const apiArticles: ApiArticle[] = [
   {
     ...article(1, 'Blazer de lino crudo', 'M', 'M', 'Trajes y americanas', 38, 'BUEN_ESTADO', 'Massimo Dutti'),
@@ -33,11 +36,11 @@ const apiArticles: ApiArticle[] = [
   },
   article(2, 'Abrigo lana camel', 'L', 'H', 'Chaquetas, abrigos y cazadoras', 62, 'COMO_NUEVO', 'COS'),
   article(3, 'Chaqueta negra fluida', 'M', 'M', 'Chaquetas, abrigos y cazadoras', 45, 'BUEN_ESTADO', 'Arket'),
-  article(4, 'Traje gris grafito', 'XL', 'H', 'Trajes y americanas', 89, 'NUEVO', 'Suitsupply'),
-  article(5, 'Jersey color block', 'S', 'UNISEX', 'Jerséis, punto y sudaderas', 24, 'COMO_NUEVO', 'Thinking MU'),
+  article(4, 'Traje gris grafito', 'XL', 'H', 'Trajes y americanas', 89, 'NUEVO', 'Suitsupply', 'Barcelona'),
+  article(5, 'Jersey color block', 'S', 'UNISEX', 'Jerséis, punto y sudaderas', 16.5, 'COMO_NUEVO', 'Thinking MU', 'Valencia'),
   article(6, 'Gabardina negra', 'L', 'H', 'Chaquetas, abrigos y cazadoras', 49, 'BUEN_ESTADO', 'Weekday'),
   article(7, 'Vestido midi negro', 'M', 'M', 'Vestidos y monos (mujer)', 42, 'BUEN_ESTADO', 'Alohas'),
-  article(8, 'Chaqueta workwear', 'XL', 'H', 'Chaquetas, abrigos y cazadoras', 55, 'BUEN_ESTADO', 'Carhartt WIP'),
+  article(8, 'Chaqueta workwear', 'XL', 'H', 'Chaquetas, abrigos y cazadoras', 20.5, 'BUEN_ESTADO', 'Carhartt WIP', 'Barcelona'),
 ];
 
 describe('Explore', () => {
@@ -95,10 +98,14 @@ describe('Explore', () => {
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('Jersey color block');
 
+    component.selectedMaxPrice.set(40);
+    component.selectedLocation.set('Barcelona');
     component.clearFilters();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(8);
+    expect(component.selectedMaxPrice()).toBeNull();
+    expect(component.selectedLocation()).toBe('');
   });
 
   it('should provide filter options from the loaded articles', () => {
@@ -138,6 +145,81 @@ describe('Explore', () => {
     expect(element.querySelector('#category-options [aria-label="Categorías"]')).toBeTruthy();
     expect(categoryOptions).toHaveLength(5);
     expect(sizeOptions.some((size) => Number.isInteger(Number(size)))).toBe(false);
+  });
+
+  it('should filter by the price slider and combine it with location', () => {
+    component.filtersOpen.set(true);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const minSlider = element.querySelector<HTMLInputElement>('.price-range-min');
+    const maxSlider = element.querySelector<HTMLInputElement>('.price-range-max');
+    expect(minSlider?.min).toBe('16');
+    expect(minSlider?.max).toBe('89');
+    expect(minSlider?.value).toBe('16');
+    expect(maxSlider?.min).toBe('16');
+    expect(maxSlider?.max).toBe('89');
+    expect(maxSlider?.value).toBe('89');
+    expect(component.selectedPriceLabel()).toBe('Precio: 16 € - 89 €');
+
+    maxSlider!.value = '20';
+    maxSlider!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.selectedMaxPrice()).toBe(20);
+    expect(component.selectedMinPrice()).toBeNull();
+    expect(minSlider?.max).toBe('89');
+    expect(maxSlider?.min).toBe('16');
+    expect(component.filteredProducts().map((product) => product.name)).toEqual([
+      'Jersey color block',
+    ]);
+
+    maxSlider!.value = '50';
+    maxSlider!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.selectedMinPrice()).toBeNull();
+    expect(minSlider?.max).toBe('89');
+    expect(maxSlider?.min).toBe('16');
+    minSlider!.value = '38';
+    minSlider!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.selectedMinPrice()).toBe(38);
+    expect(component.selectedMaxPrice()).toBe(50);
+    expect(component.filteredProducts().map((product) => product.name)).toEqual([
+      'Blazer de lino crudo',
+      'Chaqueta negra fluida',
+      'Gabardina negra',
+      'Vestido midi negro',
+    ]);
+
+    minSlider!.value = '51';
+    minSlider!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.selectedMinPrice()).toBe(50);
+    expect(minSlider?.value).toBe('50');
+    expect(maxSlider?.value).toBe('50');
+
+    maxSlider!.value = '49';
+    maxSlider!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.selectedMaxPrice()).toBe(50);
+    expect(minSlider?.value).toBe('50');
+    expect(maxSlider?.value).toBe('50');
+
+    element.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="Ubicación"]')?.click();
+    fixture.detectChanges();
+    const locationOptions = Array.from(
+      element.querySelectorAll<HTMLElement>('#location-options [role="option"]'),
+    ).map((option) => option.textContent?.trim());
+    expect(locationOptions).toEqual(['Todas', 'Barcelona', 'Madrid', 'Valencia']);
+
+    component.selectFilter('location', 'Barcelona');
+    expect(component.filteredProducts()).toHaveLength(0);
+    component.clearFilters();
+    component.selectFilter('location', 'Barcelona');
+    expect(component.filteredProducts().map((product) => product.name)).toEqual([
+      'Traje gris grafito',
+      'Chaqueta workwear',
+    ]);
   });
 
   it('should filter by category', () => {

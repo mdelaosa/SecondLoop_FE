@@ -12,6 +12,7 @@ export interface ApiArticle {
   marca: string | null;
   estado_conservacion: 'NUEVO' | 'COMO_NUEVO' | 'BUEN_ESTADO' | 'ACEPTABLE';
   categoria_nombre: string;
+  localizacion: string | null;
   fotos?: { id: number; imagen: string }[];
 }
 
