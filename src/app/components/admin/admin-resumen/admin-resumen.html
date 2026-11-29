@@ -1,0 +1,44 @@
+<header class="cabecera">
+  <p class="antetitulo">Control de plataforma</p>
+  <h1>Buenos días, {{ nombreAdmin }}</h1>
+  <p class="subtitulo">Esto es lo que está pasando hoy en SecondLoop.</p>
+</header>
+
+<section class="tarjetas">
+  @for (tarjeta of tarjetas; track tarjeta.titulo) {
+    <article class="tarjeta">
+      <p class="titulo">{{ tarjeta.titulo }}</p>
+      <p class="valor">{{ tarjeta.valor }}</p>
+      <p class="detalle">{{ tarjeta.detalle }}</p>
+    </article>
+  }
+</section>
+
+<section class="paneles">
+  <article class="panel">
+    <h2>Actividad de la plataforma</h2>
+    <p class="nota">Artículos publicados y vendidos por mes</p>
+    <div class="barras">
+      @for (mes of actividad; track mes.mes) {
+        <div class="mes">
+          <div class="pareja">
+            <span class="barra publicados" [style.height.%]="mes.publicados"></span>
+            <span class="barra vendidos" [style.height.%]="mes.vendidos"></span>
+          </div>
+          <span class="etiqueta">{{ mes.mes }}</span>
+        </div>
+      }
+    </div>
+    <p class="leyenda">
+      <span class="punto publicados"></span> Publicados
+      <span class="punto vendidos"></span> Vendidos
+    </p>
+  </article>
+
+  <article class="panel salud">
+    <h2>Salud de la comunidad</h2>
+    <p class="nota">Últimos 30 días</p>
+    <p class="porcentaje">{{ saludComunidad }}</p>
+    <p class="nota">de transacciones sin incidencias</p>
+  </article>
+</section>

@@ -1,0 +1,167 @@
+.cabecera {
+  margin-bottom: 24px;
+}
+
+.antetitulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-text-muted);
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sl-text);
+  margin: 4px 0;
+}
+
+.subtitulo {
+  font-size: 14px;
+  color: var(--sl-text-muted);
+  margin: 0;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.tarjeta,
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--sl-border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.tarjeta .titulo {
+  font-size: 13px;
+  color: var(--sl-text-muted);
+  margin: 0;
+}
+
+.tarjeta .valor {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--sl-text);
+  margin: 8px 0 4px;
+}
+
+.tarjeta .detalle {
+  font-size: 12px;
+  color: var(--sl-primary);
+  margin: 0;
+}
+
+.paneles {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sl-text);
+  margin: 0;
+}
+
+.nota {
+  font-size: 12px;
+  color: var(--sl-text-muted);
+  margin: 4px 0 0;
+}
+
+.barras {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  height: 200px;
+  margin-top: 24px;
+}
+
+.mes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.pareja {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 1;
+}
+
+.barra {
+  width: 18px;
+  border-radius: 4px 4px 0 0;
+}
+
+.publicados {
+  background: var(--sl-primary);
+}
+
+.vendidos {
+  background: #b9d8cf;
+}
+
+.etiqueta {
+  font-size: 11px;
+  color: var(--sl-text-muted);
+  margin-top: 6px;
+}
+
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--sl-text-muted);
+  margin: 16px 0 0;
+}
+
+.punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-left: 8px;
+}
+
+.salud {
+  text-align: center;
+}
+
+.porcentaje {
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--sl-primary);
+  margin: 40px 0 4px;
+}
+
+@media (max-width: 1100px) {
+  .tarjetas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .paneles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .tarjetas {
+    grid-template-columns: 1fr;
+  }
+
+  .barra {
+    width: 10px;
+  }
+}

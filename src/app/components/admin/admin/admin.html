@@ -1,0 +1,20 @@
+<div class="admin">
+  <aside class="lateral">
+    <p class="grupo">Administración</p>
+    <nav>
+      <a routerLink="/administracion" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Resumen</a>
+      <a routerLink="/administracion/usuarios" routerLinkActive="activo">Usuarios</a>
+      <a routerLink="/administracion/categorias" routerLinkActive="activo">Categorías</a>
+    </nav>
+
+    <p class="grupo">Moderación</p>
+    <nav>
+      <a routerLink="/moderacion">Reportes</a>
+    </nav>
+  </aside>
+
+  <main class="contenido">
+    <router-outlet />
+  </main>
+</div>
+
