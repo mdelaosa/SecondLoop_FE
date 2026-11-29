@@ -1,0 +1,38 @@
+import { EstadoArticulo, EstadoConservacion, Genero, Talla } from './enums';
+
+export interface Foto {
+  id: number;
+  imagen: string;
+}
+
+/**
+ * Respuesta de GET /api/articulos/:idArticulo (rama feature/rutas-articulos del back).
+ * Los nombres son los de la BD: no renombrar aquí sin cambiarlos en el back.
+ */
+export interface Articulo {
+  id: number;
+  titulo: string;
+  descripcion: string;
+  /** DECIMAL: mysql2 lo devuelve como texto ("38.00") salvo que el pool use decimalNumbers. */
+  precio: number | string;
+  talla: Talla;
+  genero: Genero;
+  marca: string | null;
+  estado_conservacion: EstadoConservacion;
+  estado: EstadoArticulo;
+  /** Fecha ISO. */
+  publicado_en: string;
+  vendido_en: string | null;
+  categoria_id: number;
+  categoria_nombre: string;
+  vendedor_id: number;
+  vendedor_nombre: string;
+  vendedor_username: string;
+  vendedor_foto: string | null;
+  /** Provincia del vendedor (usuarios.localizacion). */
+  localizacion: string;
+  fotos: Foto[];
+  /** Propuestos al back; todavía no existen en la respuesta. Si no llegan, no se muestran. */
+  vendedor_valoracion_media?: number | null;
+  vendedor_num_valoraciones?: number;
+}
