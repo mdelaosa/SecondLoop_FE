@@ -18,8 +18,13 @@
       }
 
       <button type="submit" [disabled]="loginForm.invalid">Iniciar sesión</button>
+
+      @if (mensajeError) {
+        <p class="aviso aviso-error">{{ mensajeError }}</p>
+      }
     </form>
 
-    <p class="enlace">¿Aún no estás? <a>Crea una cuenta</a></p>
+    <p class="enlace">¿Aún no estás? <a routerLink="/registro">Crea una cuenta</a></p>
   </div>
 </section>
+

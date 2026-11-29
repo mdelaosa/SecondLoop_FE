@@ -122,3 +122,21 @@ button:disabled {
   margin: 4px 0 0;
 }
 
+.aviso {
+  font-size: 13px;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin: 16px 0 0;
+}
+
+.aviso-error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.aviso-exito {
+  background: rgba(0, 122, 102, 0.1);
+  color: #00675B;
+}
+

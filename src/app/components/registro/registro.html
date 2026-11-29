@@ -45,13 +45,14 @@
           <p class="error">Mínimo 8 caracteres, con letras y números</p>
         }
       </div>
-        <div class="campo">
-          <label for="foto">Foto</label>
-          <input id="foto" type="text" formControlName="foto">
-          @if (registroForm.controls.foto.invalid && registroForm.controls.foto.touched) {
-            <p class="error">Link a tu foto</p>
-          }
-        </div>
+
+      <div class="campo">
+        <label for="foto">Foto</label>
+        <input id="foto" type="text" placeholder="https://..." formControlName="foto">
+        @if (registroForm.controls.foto.invalid && registroForm.controls.foto.touched) {
+          <p class="error">Pega el enlace a tu foto</p>
+        }
+      </div>
 
       <div class="fila">
         <div class="campo">
@@ -76,11 +77,38 @@
       </div>
 
       <button type="submit" [disabled]="registroForm.invalid">Crear mi cuenta</button>
+
+      @if (mensajeExito) {
+        <p class="aviso aviso-exito">{{ mensajeExito }}</p>
+      }
+      @if (mensajeError) {
+        <p class="aviso aviso-error">{{ mensajeError }}</p>
+      }
     </form>
 
     <p class="enlace">¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión</a></p>
   </div>
 </section>
+
+.aviso {
+  font-size: 13px;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin: 16px 0 0;
+}
+
+.aviso-error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.aviso-exito {
+  background: rgba(0, 122, 102, 0.1);
+  color: #00675B;
+}
+
+
 
 
 
