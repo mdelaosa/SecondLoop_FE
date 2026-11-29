@@ -128,3 +128,19 @@ h2 {
 }
 
 
+
+@media (max-width: 700px) {
+  .panel-cabecera {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .nueva {
+    width: 100%;
+  }
+
+  .nueva input {
+    flex: 1;
+    width: auto;
+  }
+}

@@ -13,7 +13,15 @@
     <input class="buscador" type="search" placeholder="Buscar usuario" (input)="buscar($event)">
   </div>
 
+  <div class="tabla-scroll">
   <table>
+    <colgroup>
+      <col class="col-usuario">
+      <col class="col-rol">
+      <col class="col-estado">
+      <col class="col-registro">
+      <col class="col-accion">
+    </colgroup>
     <thead>
       <tr>
         <th>Usuario</th>
@@ -63,5 +71,6 @@
       }
     </tbody>
   </table>
+  </div>
 </section>
 

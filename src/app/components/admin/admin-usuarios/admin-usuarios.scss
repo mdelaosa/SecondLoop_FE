@@ -61,10 +61,36 @@ h2 {
   border-radius: 10px;
 }
 
+.tabla-scroll {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
+  min-width: 720px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
+}
+
+.col-usuario {
+  width: 34%;
+}
+
+.col-rol {
+  width: 20%;
+}
+
+.col-estado {
+  width: 16%;
+}
+
+.col-registro {
+  width: 15%;
+}
+
+.col-accion {
+  width: 15%;
 }
 
 th {
@@ -135,6 +161,7 @@ select {
 }
 
 .accion {
+  min-width: 110px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -154,4 +181,15 @@ select {
   text-align: center;
   color: var(--sl-text-muted);
   padding: 24px;
+}
+
+@media (max-width: 700px) {
+  .panel-cabecera {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .buscador {
+    width: 100%;
+  }
 }

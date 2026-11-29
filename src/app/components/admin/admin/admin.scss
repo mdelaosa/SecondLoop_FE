@@ -49,3 +49,32 @@ nav a.activo {
   flex: 1;
   padding: 32px;
 }
+
+@media (max-width: 900px) {
+  .admin {
+    flex-direction: column;
+  }
+
+  .lateral {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 12px 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--sl-border);
+  }
+
+  .grupo {
+    display: none;
+  }
+
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .contenido {
+    padding: 20px 16px;
+  }
+}
