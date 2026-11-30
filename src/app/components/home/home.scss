@@ -1,5 +1,7 @@
 :host {
-  display: block;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   background: var(--home-background-color);
 }
 
@@ -10,6 +12,7 @@
   width: 100%;
   max-width: 1280px;
   min-height: 679.19px;
+  flex: 1 0 auto;
   margin: 0 auto;
   padding: 0 24px;
   background: var(--home-surface-color);
@@ -105,10 +108,18 @@
 }
 
 .hero-image-placeholder {
+  overflow: hidden;
   width: 100%;
   height: 100%;
   border-radius: 110px 32px;
   background: #d3d3d3;
+}
+
+.hero-image-placeholder img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .impact-card {
