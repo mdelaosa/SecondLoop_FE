@@ -1,0 +1,89 @@
+<div class="moderation-layout">
+  <aside class="sidebar" aria-label="Navegación de moderación">
+    <a class="brand-link" routerLink="/" aria-label="SecondLoop, ir a inicio">
+      <app-brand />
+    </a>
+
+    <button
+      class="mobile-menu-toggle"
+      type="button"
+      [attr.aria-label]="mobileMenuOpen() ? 'Cerrar menú de moderación' : 'Abrir menú de moderación'"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      (click)="toggleMobileMenu()"
+    >
+      <span class="hamburger-icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </span>
+    </button>
+
+    <div class="sidebar-content" [class.mobile-menu-open]="mobileMenuOpen()">
+      <p class="sidebar-group">Moderación</p>
+
+      <nav class="sidebar-nav">
+        <a
+          routerLink="/moderacion"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeMobileMenu()"
+        >
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M4 4L12 12M12 4L4 12"></path>
+            </svg>
+          </span>
+          <span>Reportes</span>
+          <span class="pending-count">{{ pendingCount() }}</span>
+        </a>
+        <a routerLink="/moderacion/historial" routerLinkActive="active" (click)="closeMobileMenu()">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M8 1.7L13.5 3.8V8c0 3.1-2.2 5.2-5.5 7-3.3-1.8-5.5-3.9-5.5-7V3.8L8 1.7Z"></path>
+            </svg>
+          </span>
+          <span>Historial</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="account">
+          <span class="avatar" aria-hidden="true">LM</span>
+          <span class="account-copy">
+            <strong>Lucía Martín</strong>
+            <small>{{ roleLabel() }}</small>
+          </span>
+          <button
+            class="more-button"
+            type="button"
+            aria-label="Abrir opciones de cuenta"
+            [attr.aria-expanded]="userMenuOpen()"
+            (click)="toggleUserMenu()"
+          >
+            <img src="/assets/moderacion/mas-opciones.svg" alt="">
+          </button>
+          @if (userMenuOpen()) {
+            <div class="account-menu" role="menu">
+              <button type="button" role="menuitem" (click)="logout()">Desconectarse</button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <!--
+    @if (role() === 'MODERADOR' || role() === 'ADMINISTRADOR') {
+      <router-outlet />
+    } @else {
+      <section class="access-denied" role="status">
+        <p class="eyebrow">Acceso restringido</p>
+        <h1>Acceso reservado a moderadores y administradores</h1>
+        <p>Inicia sesión con una cuenta de moderador o administrador para continuar.</p>
+      </section>
+    }
+    -->
+    <router-outlet />
+  </main>
+</div>

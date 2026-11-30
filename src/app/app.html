@@ -1,11 +1,15 @@
 <div class="app-shell">
-  <header>
-    <app-navbar [userRole]="null" />
-  </header>
+  @if (!isModerationRoute()) {
+    <header>
+      <app-navbar [userRole]="null" />
+    </header>
+  }
 
   <div class="page-content">
     <router-outlet />
   </div>
 
-  <app-footer />
+  @if (!isModerationRoute()) {
+    <app-footer />
+  }
 </div>
