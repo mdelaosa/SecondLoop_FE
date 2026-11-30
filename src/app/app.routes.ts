@@ -9,7 +9,7 @@ export const routes: Routes = [
   { path: '', component: Home },
   { path: 'articulo/:id', component: ArticuloDetalle },
   { path: 'login', component: Login },
-  { path: 'registro', component: Registro }
+  { path: 'registro', component: Registro },
   { path: 'perfil', component: Perfil, data: { propio: true } },
   { path: 'usuarios/:id', component: Perfil, data: { propio: false } },
 ];

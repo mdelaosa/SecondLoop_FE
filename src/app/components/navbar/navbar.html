@@ -17,11 +17,11 @@
         </span>
     </button>
     <div id="nav-actions" class="nav-actions" [class.is-open]="menuOpen">
+        <a class="btn-text" routerLink="/articulos" (click)="closeMenu()">Explorar</a>
         @if (userRole() === null) {
             <a class="btn-text" routerLink="/registro" (click)="closeMenu()">Registrarse</a>
             <a class="btn-primary" routerLink="/login" (click)="closeMenu()">Iniciar sesión</a>
         } @else {
-            <a class="btn-text" routerLink="/articulos" (click)="closeMenu()">Explorar</a>
             @if (userRole() === 'USUARIO') {
                 <a class="btn-text" routerLink="/mensajes" (click)="closeMenu()">Mensajes</a>
                 <a class="btn-text" routerLink="/perfil" (click)="closeMenu()">Perfil</a>
