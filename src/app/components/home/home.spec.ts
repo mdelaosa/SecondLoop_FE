@@ -26,7 +26,11 @@ describe('Home', () => {
 
     expect(fixture.nativeElement.querySelector('#home-title')?.textContent).toContain('Lo bueno');
     expect(fixture.nativeElement.querySelector('.impact-card strong')?.textContent).toBe('2.840');
-    expect(fixture.nativeElement.querySelector('.hero-image-placeholder')).toBeTruthy();
+    const heroImage = fixture.nativeElement.querySelector(
+      '.hero-image-placeholder img',
+    ) as HTMLImageElement;
+    expect(heroImage.getAttribute('src')).toBe('/assets/articulo-detalle/chaqueta-1.jpg');
+    expect(heroImage.getAttribute('alt')).toBe('Chaqueta de segunda mano');
     expect(fixture.nativeElement.querySelector('app-footer')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('header')).toBeFalsy();
   });
