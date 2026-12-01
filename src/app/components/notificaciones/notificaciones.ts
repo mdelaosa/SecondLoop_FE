@@ -1,6 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Notificacion } from '../../models/notificacion';
 import { NotificacionesService } from '../../services/notificaciones.service';
+import { SocketService } from '../../services/socket.service';
 
 @Component({
   imports: [],
@@ -10,6 +12,8 @@ import { NotificacionesService } from '../../services/notificaciones.service';
 })
 export class Notificaciones implements OnInit {
   private readonly notificacionesService = inject(NotificacionesService);
+  private readonly socketService = inject(SocketService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly abierto = signal(false);
   readonly cargando = signal(false);
@@ -17,6 +21,17 @@ export class Notificaciones implements OnInit {
   readonly pendientes = computed(
     () => this.notificaciones().filter((notificacion) => notificacion.leido_en === null).length,
   );
+
+  /**
+   * Escuchar acá abre el canal: la campanita vive en el navbar, así el socket queda conectado
+   * en toda la app y el aviso llega aunque el usuario no esté dentro de un hilo.
+   */
+  constructor() {
+    this.socketService
+      .escucharMensajes()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => void this.cargar());
+  }
 
   /**
    * La campanita se muestra en el navbar solo con sesión iniciada, así que pedir acá las
