@@ -9,6 +9,7 @@ import { AuthService } from './auth.service';
 const EVENTOS = {
   CONVERSACION_UNIRSE: 'conversacion:unirse',
   MENSAJE: 'mensaje:nuevo',
+  NOTIFICACIONES_LEIDAS: 'notificaciones:leidas',
 };
 
 // El socket se monta sobre el mismo servidor que la API, que cuelga de /api.
@@ -26,6 +27,7 @@ export class SocketService {
   private readonly crearSocket = inject(CREAR_SOCKET);
   private readonly conexionAbierta = signal(false);
   private readonly mensajes = new Subject<Mensaje>();
+  private readonly notificaciones = new Subject<void>();
   private readonly conversaciones = new Set<number>();
   private socket: Socket | null = null;
 
@@ -43,6 +45,20 @@ export class SocketService {
     this.conectar();
 
     return this.mensajes.asObservable();
+  }
+
+  /**
+   * Avisa cuando el servidor dio por leídas las notificaciones de un hilo.
+   *
+   * El contador de la campanita se arma con lo que el cliente ya tiene cargado, así que sin
+   * este aviso seguiría mostrando avisos que el servidor ya marcó al abrir la conversación.
+   *
+   * @returns Flujo que emite una vez por cada vez que se leyeron notificaciones.
+   */
+  escucharNotificacionesLeidas(): Observable<void> {
+    this.conectar();
+
+    return this.notificaciones.asObservable();
   }
 
   /**
@@ -115,6 +131,7 @@ export class SocketService {
 
     socket.on('disconnect', () => this.conexionAbierta.set(false));
     socket.on(EVENTOS.MENSAJE, (mensaje: Mensaje) => this.mensajes.next(mensaje));
+    socket.on(EVENTOS.NOTIFICACIONES_LEIDAS, () => this.notificaciones.next());
 
     this.socket = socket;
 

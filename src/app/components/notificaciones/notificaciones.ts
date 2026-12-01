@@ -32,6 +32,13 @@ export class Notificaciones implements OnInit {
       .escucharMensajes()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => void this.cargar());
+
+    // Al abrir un hilo el servidor marca sus avisos como leídos: hay que releer para que el
+    // contador baje sin que el usuario toque la campanita.
+    this.socketService
+      .escucharNotificacionesLeidas()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => void this.cargar());
   }
 
   /**
