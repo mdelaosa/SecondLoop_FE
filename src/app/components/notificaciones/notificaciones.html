@@ -45,7 +45,13 @@
       <ul class="notificaciones-lista">
         @for (notificacion of notificaciones(); track notificacion.id) {
           <li class="notificacion-item" [class.is-leida]="notificacion.leido_en !== null">
-            <p class="notificacion-titulo">{{ notificacion.titulo }}</p>
+            <p class="notificacion-titulo">
+              @if (destino(notificacion); as enlace) {
+                <a class="notificacion-enlace" [routerLink]="enlace" (click)="marcarLeida(notificacion)">{{ notificacion.titulo }}</a>
+              } @else {
+                {{ notificacion.titulo }}
+              }
+            </p>
             <p class="notificacion-mensaje">{{ notificacion.mensaje }}</p>
             <div class="notificacion-pie">
               <time class="notificacion-fecha" [attr.datetime]="notificacion.creado_en">

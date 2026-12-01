@@ -154,6 +154,15 @@
   line-height: 1.4;
 }
 
+.notificacion-enlace {
+  color: inherit;
+  text-decoration: none;
+}
+
+.notificacion-enlace:hover {
+  text-decoration: underline;
+}
+
 .notificacion-pie {
   display: flex;
   align-items: center;

@@ -1,11 +1,12 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Notificacion } from '../../models/notificacion';
 import { NotificacionesService } from '../../services/notificaciones.service';
 import { SocketService } from '../../services/socket.service';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-notificaciones',
   styleUrl: './notificaciones.scss',
   templateUrl: './notificaciones.html',
@@ -47,6 +48,20 @@ export class Notificaciones implements OnInit {
     if (this.abierto()) {
       await this.cargar();
     }
+  }
+
+  /**
+   * Ruta a la que lleva la notificación, según de qué avise.
+   *
+   * Hoy el único aviso que se genera es un mensaje, así que lleva a su hilo. Cuando haya otros
+   * tipos, se agregan acá.
+   */
+  destino(notificacion: Notificacion): string | null {
+    if (notificacion.tipo === 'MENSAJE' && notificacion.referencia_id != null) {
+      return `/mensajes/${notificacion.referencia_id}`;
+    }
+
+    return null;
   }
 
   async marcarLeida(notificacion: Notificacion): Promise<void> {
