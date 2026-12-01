@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Notificacion } from '../../models/notificacion';
 import { NotificacionesService } from '../../services/notificaciones.service';
 
@@ -8,7 +8,7 @@ import { NotificacionesService } from '../../services/notificaciones.service';
   styleUrl: './notificaciones.scss',
   templateUrl: './notificaciones.html',
 })
-export class Notificaciones {
+export class Notificaciones implements OnInit {
   private readonly notificacionesService = inject(NotificacionesService);
 
   readonly abierto = signal(false);
@@ -17,6 +17,14 @@ export class Notificaciones {
   readonly pendientes = computed(
     () => this.notificaciones().filter((notificacion) => notificacion.leido_en === null).length,
   );
+
+  /**
+   * La campanita se muestra en el navbar solo con sesión iniciada, así que pedir acá las
+   * notificaciones deja el contador a la vista sin que el usuario tenga que abrir el panel.
+   */
+  ngOnInit(): void {
+    void this.cargar();
+  }
 
   async alternarPanel(): Promise<void> {
     this.abierto.update((abierto) => !abierto);
@@ -52,6 +60,8 @@ export class Notificaciones {
 
     try {
       this.notificaciones.set(await this.notificacionesService.obtenerNotificaciones());
+    } catch {
+      // Si falla, la campanita se queda sin contador; no es motivo para romper el navbar.
     } finally {
       this.cargando.set(false);
     }
