@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../config';
@@ -14,9 +14,16 @@ const EVENTOS = {
 // El socket se monta sobre el mismo servidor que la API, que cuelga de /api.
 const URL_SOCKET = API_BASE_URL.replace('/api', '');
 
+// El cliente de Socket.io entra por inyección para que las pruebas puedan sustituirlo sin
+// depender del orden en que el runner cargue los módulos.
+export const CREAR_SOCKET = new InjectionToken<
+  (url: string, opciones: { auth: { token: string } }) => Socket
+>('crearSocket', { providedIn: 'root', factory: () => io });
+
 @Injectable({ providedIn: 'root' })
 export class SocketService {
   private readonly authService = inject(AuthService);
+  private readonly crearSocket = inject(CREAR_SOCKET);
   private readonly conexionAbierta = signal(false);
   private readonly mensajes = new Subject<Mensaje>();
   private readonly conversaciones = new Set<number>();
@@ -97,7 +104,7 @@ export class SocketService {
     }
 
     // El handshake lleva el JWT crudo, el mismo que viaja en la cabecera de la API.
-    const socket = io(URL_SOCKET, { auth: { token } });
+    const socket = this.crearSocket(URL_SOCKET, { auth: { token } });
 
     // El servidor une el socket a `usuario:<id>` al conectar, así que la bandeja recibe sus
     // eventos sin pedir ninguna sala.
