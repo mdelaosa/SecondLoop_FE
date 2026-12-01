@@ -1,0 +1,171 @@
+@if (usuario(); as u) {
+  <main class="perfil">
+    <!-- Cabecera de perfil (Figma 23:462) -->
+    <section class="hero">
+      <div class="avatar avatar--lg">
+        @if (u.foto) {
+          <img [src]="u.foto" [alt]="u.username" />
+        } @else {
+          {{ iniciales(u.username) }}
+        }
+      </div>
+
+      <div class="hero__info">
+        <div class="hero__texto">
+          <p class="eyebrow">{{ esPropio ? 'Tu perfil' : 'Perfil' }}</p>
+          <h1 class="hero__nombre">{{ u.username }}</h1>
+          <p class="meta">{{ u.localizacion }} · En SecondLoop desde {{ anio(u.creado_en) }}</p>
+          @if (usuarioPropio(); as p) {
+            <p class="meta">{{ p.nombre }} {{ p.apellidos }} · {{ p.email }}</p>
+          }
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <span class="stat__valor">{{ media() === null ? '–' : formatoNota(media()!) }}</span>
+            <span class="stat__label">Valoración</span>
+          </div>
+          <div class="stat">
+            <span class="stat__valor">{{ numValoraciones() }}</span>
+            <span class="stat__label">Valoraciones</span>
+          </div>
+        </div>
+      </div>
+
+      @if (esPropio) {
+        <!-- Sin lógica todavía -->
+        <button type="button" class="btn-outline">Editar perfil</button>
+      } @else {
+        <!-- Sin lógica todavía -->
+        <button type="button" class="btn-outline">Reportar usuario</button>
+      }
+    </section>
+
+    <section class="contenido">
+      <div class="contenido__cabecera">
+        <div>
+          <p class="eyebrow">El armario de {{ nombreCorto() }}</p>
+          @if (pestana() === 'armario') {
+            <h2 class="titulo">
+              {{ articulos().length }} {{ articulos().length === 1 ? 'prenda' : 'prendas' }}
+              {{ esPropio ? '' : articulos().length === 1 ? 'disponible' : 'disponibles' }}
+            </h2>
+          } @else {
+            <h2 class="titulo">Valoraciones de {{ nombreCorto() }}</h2>
+          }
+        </div>
+
+        <nav class="tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [class.tab--activa]="pestana() === 'armario'"
+            [attr.aria-selected]="pestana() === 'armario'"
+            (click)="pestana.set('armario')"
+          >
+            Armario ({{ articulos().length }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [class.tab--activa]="pestana() === 'valoraciones'"
+            [attr.aria-selected]="pestana() === 'valoraciones'"
+            (click)="pestana.set('valoraciones')"
+          >
+            Valoraciones ({{ numValoraciones() }})
+          </button>
+          <!-- Pestaña Favoritos: pendiente
+          <button type="button" role="tab" class="tab">Favoritos</button>
+          -->
+        </nav>
+      </div>
+
+      @if (pestana() === 'armario') {
+        @if (esPropio) {
+          <!-- Misma ruta que "+ Vender" en la navbar; la página aún no existe -->
+          <a class="btn-primario" routerLink="/articulos/nuevo">+ Subir prenda</a>
+        }
+
+        <div class="grid">
+          @for (a of articulos(); track a.id) {
+            <a class="card" [routerLink]="['/articulo', a.id]">
+              <div class="card__foto">
+                @if (fotoPrincipal(a); as foto) {
+                  <img [src]="foto" [alt]="a.titulo" />
+                } @else {
+                  <span class="card__sin-foto">Sin fotos</span>
+                }
+                @if (esPropio) {
+                  <span class="badge" [class]="'badge--' + a.estado.toLowerCase()">
+                    {{ etiquetaEstado[a.estado] }}
+                  </span>
+                }
+              </div>
+              <div class="card__info">
+                @if (a.marca) {
+                  <p class="card__marca">{{ a.marca }}</p>
+                }
+                <p class="card__titulo">{{ a.titulo }}</p>
+                <p class="card__meta">{{ etiquetaTalla[a.talla] }} · {{ etiquetaGenero[a.genero] }}</p>
+                <p class="card__precio">{{ precio(a.precio) }}</p>
+              </div>
+            </a>
+          } @empty {
+            <p class="vacio">Todavía no hay prendas en este armario.</p>
+          }
+        </div>
+      } @else {
+        <!-- Valoraciones (Figma 23:744) -->
+        <div class="reviews">
+          <aside class="resumen">
+            <div class="resumen__media">
+              @if (media(); as m) {
+                <span class="resumen__nota">{{ formatoNota(m) }}</span>
+                <span class="estrellas">{{ estrellas(m) }}</span>
+              }
+              <span class="meta">{{ numValoraciones() }} valoraciones</span>
+            </div>
+            <h3 class="subtitulo">Resumen</h3>
+            @for (r of resumen(); track r.estrellas) {
+              <div class="barra">
+                <span>{{ r.estrellas }} ★</span>
+                <span class="barra__pista"><span class="barra__relleno" [style.width.%]="r.porcentaje"></span></span>
+                <span class="barra__n">{{ r.cantidad }}</span>
+              </div>
+            }
+          </aside>
+
+          <div class="opiniones">
+            <h3 class="subtitulo opiniones__titulo">Últimas opiniones</h3>
+            @for (v of valoraciones(); track v.id) {
+              @let autor = v.emisor_username ?? 'Usuario de SecondLoop';
+              <article class="opinion">
+                <div class="avatar avatar--sm">
+                  @if (v.emisor_foto) {
+                    <img [src]="v.emisor_foto" [alt]="autor" />
+                  } @else {
+                    {{ iniciales(autor) }}
+                  }
+                </div>
+                <div>
+                  <div class="opinion__cabecera">
+                    <strong>{{ autor }}</strong>
+                    <span class="estrellas">{{ estrellas(v.puntuacion) }}</span>
+                    <time class="opinion__fecha" [attr.datetime]="v.creado_en">{{ fecha(v.creado_en) }}</time>
+                  </div>
+                  @if (v.comentario) {
+                    <p class="opinion__texto">{{ v.comentario }}</p>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <p class="vacio">Aún no hay valoraciones.</p>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  </main>
+}

@@ -1,7 +1,11 @@
-<header>
-  <app-navbar [userRole]="null" />
-</header>
+<div class="app-shell">
+  <header>
+    <app-navbar [userRole]="null" />
+  </header>
 
-<router-outlet />
+  <div class="page-content">
+    <router-outlet />
+  </div>
 
-<app-footer />
+  <app-footer />
+</div>

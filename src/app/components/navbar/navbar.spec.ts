@@ -50,7 +50,15 @@ describe('Navbar', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Desconectarse');
   });
 
-  it('should show the common shopping links only to regular users', () => {
+  it('should show explore to every role and shopping links only to regular users', () => {
+    const guestFixture = TestBed.createComponent(Navbar);
+    guestFixture.detectChanges();
+    const guestLinks = Array.from(
+      (guestFixture.nativeElement as HTMLElement).querySelectorAll('a'),
+    ).map((link) => link.getAttribute('routerLink'));
+    expect(guestLinks).toContain('/articulos');
+    guestFixture.destroy();
+
     const userFixture = TestBed.createComponent(Navbar);
     userFixture.componentRef.setInput('userRole', 'USUARIO');
     userFixture.detectChanges();
