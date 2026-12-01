@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../config';
@@ -59,8 +59,9 @@ export class AuthService {
   /**
    * Trae el rol del usuario autenticado.
    *
-   * El token solo viaja con el `id`, así que el rol se pide al servidor. Si la petición
-   * falla, la sesión se descarta entera: un token vencido no puede dejar media sesión abierta.
+   * El token solo viaja con el `id`, así que el rol se pide al servidor. Si el servidor
+   * rechaza el token la sesión se descarta entera, pero un fallo pasajero (un 500, o
+   * quedarse sin red al recargar) no puede echar al usuario de su propia sesión.
    */
   async cargarPerfil(): Promise<void> {
     if (this.tokenActual() === null) {
@@ -75,8 +76,15 @@ export class AuthService {
       );
 
       this.rolActual.set(usuario.rol);
-    } catch {
-      this.logout();
+    } catch (error) {
+      // 401 y 403 significan que el token ya no vale; el resto, que el servidor tuvo un mal día.
+      if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
+        this.logout();
+
+        return;
+      }
+
+      this.rolActual.set(null);
     }
   }
 
