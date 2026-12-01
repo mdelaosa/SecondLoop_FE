@@ -41,7 +41,27 @@ export class Mensajes {
     this.cargando.set(false);
   }
 
+  /**
+   * Nombre con el que se muestra la prenda en la bandeja.
+   *
+   * El back manda el título real; si no viene (una conversación recién creada), queda el id
+   * para no dejar la fila vacía.
+   */
+  tituloArticulo(conversacion: Conversacion): string {
+    return conversacion.articulo_titulo ?? `Prenda #${conversacion.articulo_id}`;
+  }
+
+  /**
+   * Nombre público del otro participante del hilo.
+   *
+   * Igual que el título: si el back no lo manda, se cae al identificador, que es lo único
+   * que la conversación trae por sí sola.
+   */
   otroParticipante(conversacion: Conversacion): string {
+    if (conversacion.interlocutor_username) {
+      return conversacion.interlocutor_username;
+    }
+
     const usuarioId = this.usuarioId();
 
     if (usuarioId === null) {

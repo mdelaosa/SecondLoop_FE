@@ -19,7 +19,7 @@
       @for (conversacion of conversaciones(); track conversacion.id) {
         <li class="mensaje-item">
           <a class="mensaje-enlace" [routerLink]="['/mensajes', conversacion.id]">
-            <span class="mensaje-articulo">Prenda #{{ conversacion.articulo_id }}</span>
+            <span class="mensaje-articulo">{{ tituloArticulo(conversacion) }}</span>
             @if (otroParticipante(conversacion); as participante) {
               <span class="mensaje-participante">{{ participante }}</span>
             }
