@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Rol } from '../../models/rol';
 import { Brand } from '../brand/brand';
@@ -12,6 +12,7 @@ import { Notificaciones } from '../notificaciones/notificaciones';
 })
 export class Navbar {
   readonly userRole = input<Rol | null>(null);
+  readonly cerrarSesion = output<void>();
   menuOpen = false;
 
   toggleMenu(): void {
@@ -23,7 +24,7 @@ export class Navbar {
   }
 
   logout(): void {
-    // Implementar lógica de cierre de sesión aquí
     this.closeMenu();
+    this.cerrarSesion.emit();
   }
 }

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../config';
+import { Rol } from '../models/rol';
 
 const CLAVE_TOKEN = 'secondloop_token';
 
@@ -10,12 +11,19 @@ interface RespuestaLogin {
   token: string;
 }
 
+interface RespuestaPerfil {
+  message: string;
+  usuario: { id: number; rol: Rol };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly tokenActual = signal<string | null>(localStorage.getItem(CLAVE_TOKEN));
+  private readonly rolActual = signal<Rol | null>(null);
 
   readonly token = this.tokenActual.asReadonly();
+  readonly rol = this.rolActual.asReadonly();
 
   readonly usuarioId = computed<number | null>(() => {
     const carga = this.tokenActual()?.split('.')[1];
@@ -41,10 +49,40 @@ export class AuthService {
 
     this.tokenActual.set(respuesta.token);
     localStorage.setItem(CLAVE_TOKEN, respuesta.token);
+
+    // El rol del usuario anterior no puede sobrevivir al cambio de token.
+    this.rolActual.set(null);
+
+    await this.cargarPerfil();
+  }
+
+  /**
+   * Trae el rol del usuario autenticado.
+   *
+   * El token solo viaja con el `id`, así que el rol se pide al servidor. Si la petición
+   * falla, la sesión se descarta entera: un token vencido no puede dejar media sesión abierta.
+   */
+  async cargarPerfil(): Promise<void> {
+    if (this.tokenActual() === null) {
+      this.rolActual.set(null);
+
+      return;
+    }
+
+    try {
+      const { usuario } = await firstValueFrom(
+        this.http.get<RespuestaPerfil>(`${API_BASE_URL}/usuarios/perfil`),
+      );
+
+      this.rolActual.set(usuario.rol);
+    } catch {
+      this.logout();
+    }
   }
 
   logout(): void {
     this.tokenActual.set(null);
+    this.rolActual.set(null);
     localStorage.removeItem(CLAVE_TOKEN);
   }
 

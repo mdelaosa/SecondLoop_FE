@@ -70,6 +70,21 @@ export class SocketService {
     this.conversaciones.delete(conversacionId);
   }
 
+  /**
+   * Cierra la conexión y olvida las salas.
+   *
+   * Se llama al cerrar sesión: el socket viaja con el token de quien lo abrió, así que
+   * reutilizarlo después de un cambio de usuario dejaría al nuevo escuchando las salas del anterior.
+   *
+   * @returns Nada.
+   */
+  desconectar(): void {
+    this.socket?.disconnect();
+    this.socket = null;
+    this.conversaciones.clear();
+    this.conexionAbierta.set(false);
+  }
+
   private conectar(): Socket | null {
     if (this.socket) {
       return this.socket;
