@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Mensaje } from '../../models/mensaje';
@@ -26,6 +27,8 @@ export class Conversacion {
   readonly mensajes = signal<Mensaje[]>([]);
   readonly cargando = signal(true);
   readonly enviando = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly errorEnvio = signal<string | null>(null);
 
   constructor() {
     this.socketService.unirse(this.conversacionId);
@@ -40,15 +43,38 @@ export class Conversacion {
   }
 
   async cargarMensajes(): Promise<void> {
-    // Esta consulta es la que marca como leídos los mensajes recibidos del otro participante.
-    const historial = await this.conversacionesService.obtenerMensajes(this.conversacionId);
+    this.error.set(null);
 
-    // Un mensaje puede llegar por socket mientras la consulta está en vuelo: se conserva al final.
-    this.mensajes.update((actuales) => {
-      const enHistorial = new Set(historial.map((mensaje) => mensaje.id));
-      return [...historial, ...actuales.filter((mensaje) => !enHistorial.has(mensaje.id))];
-    });
-    this.cargando.set(false);
+    try {
+      // Esta consulta es la que marca como leídos los mensajes recibidos del otro participante.
+      const historial = await this.conversacionesService.obtenerMensajes(this.conversacionId);
+
+      // Un mensaje puede llegar por socket mientras la consulta está en vuelo: se conserva al final.
+      this.mensajes.update((actuales) => {
+        const enHistorial = new Set(historial.map((mensaje) => mensaje.id));
+        return [...historial, ...actuales.filter((mensaje) => !enHistorial.has(mensaje.id))];
+      });
+    } catch (fallo) {
+      // Si la conversación no existe o no es tuya, la pantalla tiene que decirlo: antes se
+      // quedaba en "Cargando mensajes…" para siempre.
+      this.error.set(this.mensajeDeError(fallo));
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  private mensajeDeError(fallo: unknown): string {
+    const status = fallo instanceof HttpErrorResponse ? fallo.status : 0;
+
+    if (status === 404) {
+      return 'Esta conversación no existe o ya no está disponible.';
+    }
+
+    if (status === 403) {
+      return 'No participas en esta conversación.';
+    }
+
+    return 'No se pudieron cargar los mensajes. Vuelve a intentarlo.';
   }
 
   esPropio(mensaje: Mensaje): boolean {
@@ -84,6 +110,10 @@ export class Conversacion {
       const mensaje = await this.conversacionesService.enviarMensaje(this.conversacionId, texto);
       this.agregarMensaje(mensaje);
       campo.value = '';
+      this.errorEnvio.set(null);
+    } catch {
+      // El texto queda en el campo para no perderlo.
+      this.errorEnvio.set('No se pudo enviar el mensaje. Inténtalo otra vez.');
     } finally {
       this.enviando.set(false);
     }
