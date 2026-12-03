@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ResultadoModeracion } from '../../../models/moderacion';
 import { ModerationMockDataService } from '../../../services/moderation-mock-data.service';
 
@@ -14,6 +14,7 @@ type FiltroReportes = 'TODOS' | 'PRIORIDAD_ALTA';
 })
 export class ModeracionReportes {
   private readonly data = inject(ModerationMockDataService);
+  private readonly router = inject(Router);
 
   readonly reports = this.data.reports;
   readonly activities = this.data.activities;
@@ -47,6 +48,14 @@ export class ModeracionReportes {
           (filter === 'TODOS' || report.prioridad === 'ALTA'),
       )?.id ?? null,
     );
+  }
+
+  openAllReports(): void {
+    this.setFilter('TODOS');
+    this.unreadNotificationCount.set(0);
+    void this.router.navigate(['/moderacion'], {
+      queryParams: { filtro: 'TODOS' },
+    });
   }
 
   updateNote(event: Event): void {

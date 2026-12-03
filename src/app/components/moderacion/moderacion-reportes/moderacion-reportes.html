@@ -9,6 +9,7 @@
       type="button"
       [class.has-unread]="unreadNotificationCount() > 0"
       [attr.aria-label]="unreadNotificationCount() > 0 ? 'Notificaciones sin leer' : 'Notificaciones'"
+      (click)="openAllReports()"
     >
       <img src="/assets/moderacion/notificaciones.svg" alt="">
       @if (unreadNotificationCount() > 0) {
