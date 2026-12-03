@@ -81,6 +81,16 @@ export class Conversacion {
     return mensaje.emisor_id === this.usuarioId();
   }
 
+  /**
+   * Nombre de quien escribió el mensaje.
+   *
+   * El back manda el username del emisor; si no viene (por ejemplo con datos viejos en
+   * memoria), queda un genérico para no mostrar la etiqueta vacía.
+   */
+  autor(mensaje: Mensaje): string {
+    return mensaje.emisor_username ?? 'La otra persona';
+  }
+
   private agregarMensaje(mensaje: Mensaje): void {
     if (mensaje.conversacion_id !== this.conversacionId) {
       return;

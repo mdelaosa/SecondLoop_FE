@@ -16,7 +16,7 @@
     <ol class="hilo" aria-label="Historial de mensajes">
       @for (mensaje of mensajes(); track mensaje.id) {
         <li class="hilo-mensaje" [class.is-propio]="esPropio(mensaje)">
-          <span class="hilo-autor">{{ esPropio(mensaje) ? 'Tú' : 'La otra persona' }}</span>
+          <span class="hilo-autor">{{ esPropio(mensaje) ? 'Tú' : autor(mensaje) }}</span>
           <p class="hilo-texto">{{ mensaje.mensaje }}</p>
           <time class="hilo-hora" [attr.datetime]="mensaje.enviado_en">
             {{ hora(mensaje.enviado_en) }}
