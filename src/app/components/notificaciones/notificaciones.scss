@@ -1,0 +1,228 @@
+:host {
+  position: relative;
+  display: block;
+  color: #494949;
+}
+
+.notificaciones-boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #00675b;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.notificaciones-boton:hover {
+  background-color: rgba(0, 107, 84, 0.08);
+  color: #005442;
+}
+
+.notificaciones-boton:focus-visible {
+  outline: 3px solid rgba(0, 103, 91, 0.35);
+  outline-offset: 3px;
+}
+
+.notificaciones-icono {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.notificaciones-contador {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background-color: #00675b;
+  color: #fdf4e9;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.notificaciones-panel {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  z-index: 5;
+  display: none;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid #4949492e;
+  border-radius: 20px;
+  background-color: #fdf4e9;
+  box-shadow: 0 16px 45px rgba(0, 70, 62, 0.18);
+}
+
+.notificaciones-panel.is-open {
+  display: block;
+}
+
+.notificaciones-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #4949492e;
+}
+
+.notificaciones-titulo {
+  margin: 0;
+  color: #2d3748;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.notificaciones-marcar-todas {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #00675b;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notificaciones-marcar-todas:hover {
+  color: #005442;
+  text-decoration: underline;
+}
+
+.notificaciones-marcar-todas:focus-visible,
+.notificacion-marcar:focus-visible,
+.notificacion-enlace:focus-visible {
+  outline: 3px solid rgba(0, 103, 91, 0.35);
+  outline-offset: 3px;
+}
+
+.notificaciones-estado {
+  margin: 1rem 0 0.25rem;
+  color: #494949;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.notificaciones-lista {
+  display: flex;
+  flex-direction: column;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.notificacion-item {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #4949491f;
+}
+
+.notificacion-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.notificacion-item.is-leida {
+  opacity: 0.65;
+}
+
+.notificacion-titulo {
+  margin: 0;
+  color: #2d3748;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.notificacion-mensaje {
+  margin: 0.2rem 0 0;
+  color: #494949;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.notificacion-enlace {
+  color: inherit;
+  text-decoration: none;
+}
+
+.notificacion-enlace:hover {
+  text-decoration: underline;
+}
+
+.notificacion-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.notificacion-fecha {
+  color: #494949;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.notificacion-marcar {
+  padding: 0.2rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #00675b;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.notificacion-marcar:hover {
+  background-color: rgba(0, 107, 84, 0.08);
+}
+
+@media (max-width: 960px) {
+  .notificaciones-panel {
+    width: min(20rem, calc(100vw - 2rem));
+  }
+}
+
+@media (max-width: 680px) {
+  .notificaciones-panel {
+    width: min(19rem, calc(100vw - 2rem));
+  }
+
+  .notificaciones-lista {
+    max-height: 50vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .notificaciones-panel {
+    width: min(18rem, calc(100vw - 1.5rem));
+    padding: 0.85rem;
+  }
+
+  .notificaciones-boton {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .notificacion-mensaje {
+    font-size: 0.8rem;
+  }
+}

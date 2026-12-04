@@ -33,6 +33,7 @@
             @if (userRole() === 'ADMINISTRADOR') {
                 <a class="btn-text" routerLink="/administracion" (click)="closeMenu()">Administración</a>
             }
+            <app-notificaciones />
             <button class="btn-text" type="button" (click)="logout()">Desconectarse</button>
         }
     </div>
