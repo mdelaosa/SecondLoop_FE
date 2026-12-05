@@ -219,23 +219,20 @@ button {
   }
 }
 
-.badge {
+.tarjeta {
+  position: relative;
+
+  &__acciones {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+}
+
+.card__estado {
   position: absolute;
   top: 12px;
   left: 12px;
-  padding: 7px 10px;
-  border-radius: var(--sl-pill);
-  background: rgba(253, 244, 233, 0.92);
-  backdrop-filter: blur(8px);
-  color: var(--sl-verde);
-  font-size: 12px;
-  line-height: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.54px;
-  text-transform: uppercase;
-  &--borrador, &--retirado { color: var(--sl-texto-suave); }
-  &--en_revision { color: var(--sl-ocre); }
-  &--vendido { background: var(--sl-verde); color: var(--sl-crema); }
 }
 
 // Valoraciones

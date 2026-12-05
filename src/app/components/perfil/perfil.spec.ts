@@ -43,6 +43,14 @@ describe('Perfil', () => {
     expect(el.textContent).toContain('Reportar usuario');
   });
 
+  it('perfil propio: menú de tres puntos solo en BORRADOR y PUBLICADO; en el público, ninguno', () => {
+    const propio = crear(true).el;
+    expect(propio.querySelectorAll('[aria-label="Opciones del artículo"]').length).toBe(2);
+    expect(propio.textContent).toContain('Retirado por moderación');
+    TestBed.resetTestingModule();
+    expect(crear(false).el.querySelector('[aria-label="Opciones del artículo"]')).toBeNull();
+  });
+
   it('calcula la media con las puntuaciones que el back manda como texto', () => {
     const { component, el } = crear(false);
     expect(component.numValoraciones()).toBe(4);
