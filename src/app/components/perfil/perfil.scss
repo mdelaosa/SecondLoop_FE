@@ -79,7 +79,7 @@ button {
   border-radius: var(--sl-pill);
   background: var(--sl-verde);
   color: var(--sl-crema);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 19.5px;
 }
 
@@ -153,7 +153,7 @@ button {
   &--activa { color: var(--sl-verde); border-bottom-color: var(--sl-verde); }
 }
 
-.vacio { grid-column: 1 / -1; color: var(--sl-texto-suave); font-size: 13px; }
+.vacio { grid-column: 1 / -1; color: var(--sl-texto-suave); font-size: 14px; }
 
 // Tarjetas de artículo (maquetación local)
 .grid {
@@ -194,7 +194,7 @@ button {
   &__marca {
     grid-column: 1 / -1;
     color: var(--sl-verde);
-    font-size: 10px;
+    font-size: 12px;
     line-height: 15px;
     font-weight: 700;
     letter-spacing: 0.8px;
@@ -228,7 +228,7 @@ button {
   background: rgba(253, 244, 233, 0.92);
   backdrop-filter: blur(8px);
   color: var(--sl-verde);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 13.5px;
   font-weight: 700;
   letter-spacing: 0.54px;
@@ -272,7 +272,7 @@ button {
   gap: 9px;
   align-items: center;
   margin-top: 11px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 15px;
   &__pista { height: 5px; border-radius: var(--sl-pill); background: var(--sl-crema-oscuro); overflow: hidden; }
   &__relleno { display: block; height: 100%; border-radius: var(--sl-pill); background: var(--sl-verde); }
