@@ -1,0 +1,80 @@
+@if (principal() || accionesMenu().length > 0) {
+  <!-- Los clics no salen de aquí: si la tarjeta es un enlace, no debe navegar al detalle. -->
+  <div
+    class="acciones"
+    [class.acciones--detalle]="modo() === 'detalle'"
+    (click)="$event.stopPropagation(); $event.preventDefault()"
+  >
+    @if (principal(); as accion) {
+      <button type="button" class="btn btn-primary" [disabled]="enCurso()" (click)="elegir(accion)">
+        {{ enCurso() ? 'Guardando…' : etiquetas[accion] }}
+      </button>
+    }
+
+    @if (accionesMenu().length > 0) {
+      <div class="dropdown">
+        <button
+          type="button"
+          class="btn btn-light btn-sm"
+          aria-label="Opciones del artículo"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuAbierto()"
+          [disabled]="enCurso()"
+          (click)="alternarMenu()"
+        >
+          <!-- Mismo dibujo que bi-three-dots-vertical de Bootstrap Icons -->
+          <svg
+            class="bi bi-three-dots-vertical"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="3" r="1.5" />
+            <circle cx="8" cy="8" r="1.5" />
+            <circle cx="8" cy="13" r="1.5" />
+          </svg>
+        </button>
+
+        @if (menuAbierto()) {
+          <ul class="dropdown-menu dropdown-menu-end show" role="menu">
+            @for (accion of accionesMenu(); track accion) {
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="dropdown-item"
+                  [class.text-danger]="accion === 'ELIMINAR'"
+                  (click)="elegir(accion)"
+                >
+                  {{ etiquetas[accion] }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    @if (error(); as mensaje) {
+      <div class="alert alert-danger" role="alert">
+        <span>{{ mensaje }}</span>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)">
+          &times;
+        </button>
+      </div>
+    }
+
+    @if (confirmacion(); as c) {
+      <app-modal-confirmacion
+        [titulo]="c.titulo"
+        [mensaje]="c.mensaje"
+        [textoConfirmar]="c.confirmar"
+        [peligro]="c.peligro"
+        (confirmar)="confirmar()"
+        (cancelar)="pendiente.set(null)"
+      />
+    }
+  </div>
+}

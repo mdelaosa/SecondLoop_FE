@@ -1,0 +1,160 @@
+// Mismos nombres que Bootstrap (btn, dropdown, alert) por si el proyecto lo incorpora.
+:host {
+  display: block;
+}
+
+.acciones {
+  cursor: default;
+
+  &--detalle {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px;
+    align-items: stretch;
+
+    .btn-primary {
+      height: 48px;
+      font-size: 14px;
+    }
+
+    .btn-sm {
+      height: 48px;
+      width: 48px;
+    }
+
+    .alert {
+      position: static;
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(0, 103, 91, 0.35);
+    outline-offset: 2px;
+  }
+}
+
+.btn-primary {
+  padding: 0 20px;
+  border-color: var(--sl-primary, #007a66);
+  background: var(--sl-primary, #007a66);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--sl-primary-hover, #00675b);
+  }
+}
+
+.btn-light {
+  border-color: var(--sl-border, #e7e5df);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--sl-text, #343533);
+
+  &:hover:not(:disabled) {
+    background: #f1f1ee;
+  }
+}
+
+.btn-sm {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 1000;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px 0;
+  border: 1px solid var(--sl-border, #e7e5df);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  list-style: none;
+}
+
+.dropdown-menu-end {
+  right: 0;
+}
+
+.dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 9px 16px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--sl-text, #343533);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #f4f3ef;
+    outline: none;
+  }
+}
+
+.text-danger {
+  color: #dc3545;
+}
+
+// En la tarjeta no hay sitio: el error sale como aviso flotante (estilo toast).
+.alert {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1060;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 360px;
+  padding: 12px 14px;
+  border: 1px solid #f1aeb5;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.alert-danger {
+  background: #f8d7da;
+  color: #58151c;
+}
+
+.btn-close {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
