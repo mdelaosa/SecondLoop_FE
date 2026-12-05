@@ -4,7 +4,12 @@
   <h1 class="info__titulo">{{ a.titulo }}</h1>
   <p class="info__precio">{{ precio() }}</p>
 
-  @if (avisoEstado(); as aviso) {
+  @if (esPropio()) {
+    <app-estado-badge class="info__estado" [estado]="a.estado" />
+    @if (alertaEstado(); as alerta) {
+      <div class="alert" [class]="alerta.clase" role="status">{{ alerta.texto }}</div>
+    }
+  } @else if (avisoEstado(); as aviso) {
     <p class="info__aviso" role="status">{{ aviso }}</p>
   }
 
@@ -37,20 +42,35 @@
     </div>
     <a class="vendedor__perfil" [routerLink]="['/usuarios', a.vendedor_id]">
       Ver perfil
-      <img src="assets/articulo-detalle/icon-chevron-right-green.svg" alt="" width="13" height="13" />
+      <img
+        src="assets/articulo-detalle/icon-chevron-right-green.svg"
+        alt=""
+        width="13"
+        height="13"
+      />
     </a>
   </div>
 
-  <!-- Contactar y reportar exigen sesión: cuando esté la auth en develop, si no hay sesión → /login. -->
-  <div class="acciones">
-    <button type="button" class="boton boton--primario" [disabled]="a.estado !== 'PUBLICADO'">
-      <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
-      Preguntar al vendedor
-    </button>
-  </div>
+  @if (esPropio()) {
+    <app-acciones-articulo
+      class="info__propietario"
+      modo="detalle"
+      [articulo]="a"
+      (articuloActualizado)="articuloActualizado.emit($event)"
+      (articuloEliminado)="articuloEliminado.emit($event)"
+    />
+  } @else {
+    <!-- Contactar y reportar exigen sesión: cuando esté la auth en develop, si no hay sesión → /login. -->
+    <div class="acciones">
+      <button type="button" class="boton boton--primario" [disabled]="a.estado !== 'PUBLICADO'">
+        <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
+        Preguntar al vendedor
+      </button>
+    </div>
 
-  <button type="button" class="reportar">
-    <img src="assets/articulo-detalle/icon-flag.svg" alt="" width="16" height="16" />
-    Reportar artículo
-  </button>
+    <button type="button" class="reportar">
+      <img src="assets/articulo-detalle/icon-flag.svg" alt="" width="16" height="16" />
+      Reportar artículo
+    </button>
+  }
 </aside>

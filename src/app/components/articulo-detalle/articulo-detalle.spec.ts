@@ -76,4 +76,23 @@ describe('ArticuloInfo', () => {
     expect(el.querySelector('.info__aviso')?.textContent).toContain('Vendido');
     expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(true);
   });
+
+  it('propietario: badge, aviso de moderación y sin contactar ni reportar', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ArticuloInfo],
+      providers: [provideRouter([])],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ArticuloInfo);
+    fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, estado: 'EN_REVISION' });
+    fixture.componentRef.setInput('esPropio', true);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.badge')?.textContent).toContain('En revisión');
+    expect(el.querySelector('.alert')?.textContent).toContain('no se puede editar');
+    expect(el.textContent).not.toContain('Preguntar al vendedor');
+    expect(el.textContent).not.toContain('Reportar artículo');
+    expect(el.querySelector('[aria-label="Opciones del artículo"]')).toBeNull();
+  });
 });

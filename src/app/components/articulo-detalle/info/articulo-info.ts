@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ALERTA_ESTADO } from '../../../models/acciones-articulo';
 import { Articulo } from '../../../models/articulo';
 import {
   ETIQUETA_CONSERVACION,
@@ -7,6 +8,8 @@ import {
   ETIQUETA_GENERO,
   ETIQUETA_TALLA,
 } from '../../../models/enums';
+import { AccionesArticulo } from '../../../shared/acciones-articulo/acciones-articulo';
+import { EstadoBadge } from '../../../shared/estado-badge/estado-badge';
 
 const formatoPrecio = new Intl.NumberFormat('es-ES', {
   style: 'currency',
@@ -21,13 +24,18 @@ const formatoValoracion = new Intl.NumberFormat('es-ES', {
 });
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge],
   selector: 'app-articulo-info',
   styleUrl: './articulo-info.scss',
   templateUrl: './articulo-info.html',
 })
 export class ArticuloInfo {
   readonly articulo = input.required<Articulo>();
+  /** El artículo es del usuario logueado: acciones de propietario en vez de contactar. */
+  readonly esPropio = input(false);
+
+  readonly articuloActualizado = output<Articulo>();
+  readonly articuloEliminado = output<number>();
 
   // Number(): el back puede mandar el DECIMAL como texto ("38.00").
   protected readonly precio = computed(() => formatoPrecio.format(Number(this.articulo().precio)));
@@ -38,7 +46,10 @@ export class ArticuloInfo {
   protected readonly talla = computed(() => ETIQUETA_TALLA[this.articulo().talla]);
   protected readonly genero = computed(() => ETIQUETA_GENERO[this.articulo().genero]);
 
-  /** Aviso si el artículo no está publicado (vendido, en revisión…). */
+  /** Explicación para el propietario cuando moderación bloquea el artículo. */
+  protected readonly alertaEstado = computed(() => ALERTA_ESTADO[this.articulo().estado] ?? null);
+
+  /** Aviso para visitantes si el artículo no está publicado (vendido, en revisión…). */
   protected readonly avisoEstado = computed(() => {
     const estado = this.articulo().estado;
     return estado === 'PUBLICADO' ? null : ETIQUETA_ESTADO_ARTICULO[estado];
