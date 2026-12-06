@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
+import { IMAGES_BASE_URL } from '../../config';
 import { ArticuloPerfil, UsuarioPropio, UsuarioPublico, Valoracion } from './perfil.models';
 
 /**
@@ -10,7 +11,7 @@ import { ArticuloPerfil, UsuarioPropio, UsuarioPublico, Valoracion } from './per
  */
 @Injectable({ providedIn: 'root' })
 export class PerfilService {
-  private readonly fotoMock = '/mock/blazer-lino.jpg';
+  private readonly fotoMock = `${IMAGES_BASE_URL}/blazer-lino.jpg`;
 
   /** GET /api/usuarios/perfil (con token) → { message, usuario }. */
   getPerfilPropio(): Observable<UsuarioPropio> {
