@@ -1,10 +1,8 @@
-import { CanActivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AuthSessionService } from '../services/auth-session.service';
 
-export const moderatorGuard: CanActivateFn = () => {
-  // Temporalmente abierto para probar las pantallas con cualquier sesión o sin iniciar sesión.
-  return true;
-
-  /*
+export const moderatorGuard: CanActivateFn = async () => {
   const session = inject(AuthSessionService);
   const router = inject(Router);
   const role = await session.resolveRole();
@@ -14,5 +12,4 @@ export const moderatorGuard: CanActivateFn = () => {
   }
 
   return router.createUrlTree(['/login']);
-  */
 };

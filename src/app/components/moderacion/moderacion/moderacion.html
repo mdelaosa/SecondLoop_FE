@@ -48,10 +48,10 @@
 
       <div class="sidebar-bottom">
         <div class="account">
-          <span class="avatar" aria-hidden="true">LM</span>
+          <span class="avatar" aria-hidden="true">{{ accountInitials() }}</span>
           <span class="account-copy">
-            <strong>Lucía Martín</strong>
-            <small>{{ roleLabel() }}</small>
+            <strong>{{ accountName() }}</strong>
+            <small>{{ accountSubtitle() }}</small>
           </span>
           <button
             class="more-button"

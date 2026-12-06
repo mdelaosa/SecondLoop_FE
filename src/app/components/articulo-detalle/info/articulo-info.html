@@ -41,7 +41,6 @@
     </a>
   </div>
 
-  <!-- Contactar y reportar exigen sesión: cuando esté la auth en develop, si no hay sesión → /login. -->
   <div class="acciones">
     <button type="button" class="boton boton--primario" [disabled]="a.estado !== 'PUBLICADO'">
       <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
@@ -49,8 +48,26 @@
     </button>
   </div>
 
-  <button type="button" class="reportar">
+  <button
+    type="button"
+    class="reportar"
+    [disabled]="a.estado !== 'PUBLICADO'"
+    (click)="openReportDialog()"
+  >
     <img src="assets/articulo-detalle/icon-flag.svg" alt="" width="16" height="16" />
     Reportar artículo
   </button>
+  @if (reportSuccess()) {
+    <p class="report-success" role="status">{{ reportSuccessMessage() }}</p>
+  }
+
+  @if (reportDialogOpen()) {
+    <app-report-dialog
+      [articulo]="reportArticleTarget()"
+      [usuario]="reportUserTarget()"
+      [tipoInicial]="'articulo'"
+      (close)="closeReportDialog()"
+      (submitted)="onReportSubmitted($event)"
+    />
+  }
 </aside>

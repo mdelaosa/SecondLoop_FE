@@ -1,11 +1,25 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, provideRouter, RouterStateSnapshot } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  provideRouter,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+} from '@angular/router';
+import { Rol } from '../models/rol';
+import { AuthSessionService } from '../services/auth-session.service';
 import { moderatorGuard } from './moderator.guard';
 
 describe('moderatorGuard', () => {
+  let role: Rol | null;
+
   beforeEach(() => {
+    role = null;
     TestBed.configureTestingModule({
       providers: [provideRouter([])],
+    });
+    TestBed.overrideProvider(AuthSessionService, {
+      useValue: { resolveRole: () => Promise.resolve(role) },
     });
   });
 
@@ -14,7 +28,28 @@ describe('moderatorGuard', () => {
       moderatorGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
     );
 
-  it('temporarily allows access regardless of role or session', async () => {
+  it('allows moderators and administrators', async () => {
+    role = 'MODERADOR';
     expect(await canActivate()).toBe(true);
+
+    role = 'ADMINISTRADOR';
+    expect(await canActivate()).toBe(true);
+  });
+
+  it('redirects users without a moderation role to login', async () => {
+    role = 'USUARIO';
+    const result = await canActivate();
+
+    expect(result instanceof UrlTree ? TestBed.inject(Router).serializeUrl(result) : null).toBe(
+      '/login',
+    );
+  });
+
+  it('redirects unauthenticated users to login', async () => {
+    const result = await canActivate();
+
+    expect(result instanceof UrlTree ? TestBed.inject(Router).serializeUrl(result) : null).toBe(
+      '/login',
+    );
   });
 });

@@ -45,6 +45,12 @@ button {
 
 .meta { color: var(--sl-texto-suave); font-size: 12px; line-height: 18px; }
 
+.report-success {
+  margin: 16px 51.2px 0;
+  color: var(--sl-verde);
+  font-size: 13px;
+}
+
 .avatar {
   display: grid;
   place-items: center;
@@ -305,4 +311,5 @@ button {
   .hero__nombre { font-size: 36px; line-height: 48px; }
   .contenido { padding: 32px 0 0; }
   .titulo { font-size: 32px; line-height: 44px; }
+  .report-success { margin-right: 0; margin-left: 0; }
 }

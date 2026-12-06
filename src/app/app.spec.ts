@@ -1,13 +1,30 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
+import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
+import { Rol } from './models/rol';
+import { AuthSessionService } from './services/auth-session.service';
 
 describe('App', () => {
+  const role = signal<Rol | null>(null);
+
   beforeEach(async () => {
+    localStorage.removeItem('token');
+    role.set('USUARIO');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter(routes),
+        {
+          provide: AuthSessionService,
+          useValue: {
+            role: role.asReadonly(),
+            resolveRole: vi.fn().mockResolvedValue('USUARIO'),
+          },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -26,6 +43,18 @@ describe('App', () => {
     expect(compiled.querySelector('app-home')).toBeTruthy();
     expect(compiled.querySelector('app-navbar')).toBeTruthy();
     expect(compiled.querySelector('app-footer')).toBeTruthy();
+  });
+
+  it('passes the authenticated role to the public navigation header', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const navbar = (fixture.nativeElement as HTMLElement).querySelector('app-navbar');
+    expect(navbar?.textContent).toContain('Mensajes');
+    expect(navbar?.textContent).toContain('Perfil');
+    expect(navbar?.textContent).not.toContain('Iniciar sesión');
   });
 });
 

@@ -44,6 +44,23 @@ h1 {
   white-space: nowrap;
 }
 
+.history-message {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.history-message--error {
+  color: #a63e35;
+  background: #fff0ee;
+}
+
+.history-message--success {
+  color: var(--sl-primary);
+  background: #e8f5ef;
+}
+
 .history-card {
   overflow: hidden;
   border: 1px solid var(--sl-border);
@@ -122,8 +139,8 @@ td small {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-weight: 600;
   font-size: 14px;
+  font-weight: 600;
 }
 
 .action-icon {
@@ -178,6 +195,11 @@ td small {
   background: #f0f7f4;
 }
 
+.history-more-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .undo-menu {
   position: absolute;
   z-index: 5;
@@ -212,6 +234,11 @@ tbody tr:last-child .undo-menu {
 .undo-menu button:hover,
 .undo-menu button:focus-visible {
   background: #fff4f2;
+}
+
+.undo-menu button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 @media (max-width: 1050px) {

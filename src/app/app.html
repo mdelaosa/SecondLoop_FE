@@ -1,7 +1,7 @@
 <div class="app-shell">
   @if (!isModerationRoute()) {
     <header>
-      <app-navbar [userRole]="null" />
+      <app-navbar [userRole]="userRole()" />
     </header>
   }
 

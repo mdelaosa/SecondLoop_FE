@@ -36,10 +36,24 @@
         <!-- Sin lógica todavía -->
         <button type="button" class="btn-outline">Editar perfil</button>
       } @else {
-        <!-- Sin lógica todavía -->
-        <button type="button" class="btn-outline">Reportar usuario</button>
+        <button type="button" class="btn-outline" (click)="openUserReport()">Reportar usuario</button>
       }
     </section>
+
+    @if (reportSuccess()) {
+      <p class="report-success" role="status">{{ reportSuccessMessage() }}</p>
+    }
+
+    @if (reportDialogOpen()) {
+      @if (reportUserTarget(); as target) {
+        <app-report-dialog
+          [usuario]="target"
+          [tipoInicial]="'usuario'"
+          (close)="reportDialogOpen.set(false)"
+          (submitted)="onReportSubmitted($event)"
+        />
+      }
+    }
 
     <section class="contenido">
       <div class="contenido__cabecera">

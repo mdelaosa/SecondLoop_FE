@@ -7,14 +7,12 @@
     <button
       class="notifications-button"
       type="button"
-      [class.has-unread]="unreadNotificationCount() > 0"
-      [attr.aria-label]="unreadNotificationCount() > 0 ? 'Notificaciones sin leer' : 'Notificaciones'"
-      (click)="openAllReports()"
+      aria-label="Actualizar reportes"
+      title="Actualizar reportes"
+      [disabled]="loading()"
+      (click)="loadPendingReports()"
     >
       <img src="/assets/moderacion/notificaciones.svg" alt="">
-      @if (unreadNotificationCount() > 0) {
-        <span class="unread-notification-dot" aria-hidden="true"></span>
-      }
     </button>
   </header>
 
@@ -23,7 +21,11 @@
       <header class="queue-header">
         <div>
           <h2>Cola de revisión</h2>
-          <p>{{ filteredReports().length }} pendientes</p>
+          @if (loading()) {
+            <p>Cargando reportes…</p>
+          } @else {
+            <p>{{ filteredReports().length }} pendientes</p>
+          }
         </div>
         <div class="filter">
           <button
@@ -39,34 +41,48 @@
           @if (filterMenuOpen()) {
             <div class="filter-menu" role="group" aria-label="Filtrar reportes">
               <button type="button" (click)="setFilter('TODOS')">Todos los reportes</button>
-              <button type="button" (click)="setFilter('PRIORIDAD_ALTA')">Alta prioridad</button>
+              <button type="button" disabled title="El API no proporciona prioridad">
+                Alta prioridad
+              </button>
             </div>
           }
         </div>
       </header>
 
       <div class="queue-list">
-        @for (report of filteredReports(); track report.id) {
-          <button
-            class="report-row"
-            [class.selected]="selectedReportId() === report.id"
-            type="button"
-            [attr.aria-pressed]="selectedReportId() === report.id"
-            (click)="selectReport(report.id)"
-          >
-            <img class="report-thumbnail" [src]="report.imagen" [alt]="report.articulo">
-            <span class="report-summary">
-              <span class="review-badge">En revisión</span>
-              <strong>{{ report.articulo }}</strong>
-              <span class="report-reason">{{ report.motivo }}</span>
-              <small>{{ report.id }} · {{ report.fecha }}</small>
-            </span>
-            <span class="row-chevron">
-              <img src="/assets/moderacion/chevron-derecha.svg" alt="">
-            </span>
-          </button>
-        } @empty {
-          <p class="empty-queue">No hay reportes pendientes con este filtro.</p>
+        @if (loadError(); as error) {
+          <p class="empty-queue" role="alert">{{ error }}</p>
+        } @else {
+          @for (report of filteredReports(); track report.id) {
+            <button
+              class="report-row"
+              [class.selected]="selectedReportId() === report.id"
+              type="button"
+              [attr.aria-pressed]="selectedReportId() === report.id"
+              (click)="selectReport(report.id)"
+            >
+              @if (imageForReport(report); as image) {
+                <img class="report-thumbnail" [src]="image" [alt]="targetTitle(report)">
+              } @else {
+                <span class="report-thumbnail placeholder" aria-hidden="true">Sin imagen</span>
+              }
+              <span class="report-summary">
+                <span class="review-badge">{{ statusLabel() }}</span>
+                <strong>{{ targetTitle(report) }}</strong>
+                <span class="report-reason">{{ report.motivo }}</span>
+                <small>REP-{{ report.id }} · {{ formatDate(report.creado_en) }}</small>
+              </span>
+              <span class="row-chevron">
+                <img src="/assets/moderacion/chevron-derecha.svg" alt="">
+              </span>
+            </button>
+          } @empty {
+            @if (loading()) {
+              <p class="empty-queue" role="status">Cargando reportes…</p>
+            } @else {
+              <p class="empty-queue" role="status">No hay reportes pendientes con este filtro.</p>
+            }
+          }
         }
       </div>
     </section>
@@ -74,19 +90,35 @@
     @if (selectedReport(); as report) {
       <article class="detail-card">
         <div class="product-cover">
-          <img [src]="report.imagen" [alt]="report.articulo">
-          @if (report.prioridad === 'ALTA') {
-            <span class="priority-badge">Alta prioridad</span>
+          @if (imageForReport(report); as image) {
+            <img [src]="image" [alt]="targetTitle(report)">
+          } @else {
+            <div class="placeholder" role="img" aria-label="Imagen no disponible">
+              Sin imagen
+            </div>
           }
         </div>
 
         <div class="detail-body">
           <div class="product-heading">
             <div>
-              <p class="report-id">{{ report.id }}</p>
-              <h2>{{ report.articulo }}</h2>
+              <p class="report-id">REP-{{ report.id }}</p>
+              <h2>{{ targetTitle(report) }}</h2>
+              @if (report.tipo_reporte === 'Articulo' && report.articulo_id !== null) {
+                <a
+                  class="profile-button article-full-link"
+                  [routerLink]="['/articulo', report.articulo_id]"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Abrir el artículo completo en una pestaña nueva"
+                >
+                  Ver artículo completo ↗
+                </a>
+              }
             </div>
-            <strong class="price">{{ report.precio }} €</strong>
+            @if (report.tipo_reporte === 'Articulo' && reportPrice(); as price) {
+              <strong class="price">{{ price }}</strong>
+            }
           </div>
 
           <section class="reason-card" aria-labelledby="report-reason-title">
@@ -94,42 +126,79 @@
             <div>
               <p class="reason-label">Motivo del reporte</p>
               <h3 id="report-reason-title">{{ report.motivo }}</h3>
-              <p class="reason-description">{{ report.descripcion }}</p>
+              <p class="reason-description">
+                {{ report.detalle || 'No se ha añadido una descripción adicional.' }}
+              </p>
             </div>
           </section>
 
           <div class="seller">
-            <span class="seller-avatar" aria-hidden="true">{{ report.vendedor.iniciales }}</span>
+            @if (profileImage(report); as image) {
+              <img class="seller-avatar seller-avatar--image" [src]="image" [alt]="profileName(report)">
+            } @else {
+              <span class="seller-avatar" aria-hidden="true">{{ profileInitials(report) }}</span>
+            }
             <div class="seller-copy">
-              <strong>{{ report.vendedor.username }}</strong>
-              <span>{{ report.vendedor.ventas }} ventas · {{ report.vendedor.valoracion | number: '1.1-1' }} de valoración</span>
+              <strong>{{ profileName(report) }}</strong>
+              <span>{{ profileMeta(report) }}</span>
             </div>
-            <a class="profile-button" [routerLink]="['/usuarios', report.vendedor.id]">
-              Ver perfil
-            </a>
+            @if (profileId(report); as userId) {
+              <a class="profile-button" [routerLink]="['/usuarios', userId]">Ver perfil</a>
+            }
           </div>
 
+          @if (articleLoading()) {
+            <p class="action-message" role="status">Cargando detalles del artículo…</p>
+          }
+          @if (articleError(); as error) {
+            <p class="action-message action-message--error" role="status">{{ error }}</p>
+          }
+
           <label class="moderator-note">
-            <span>Nota para el usuario</span>
-            <textarea [value]="report.notaModerador" (input)="updateNote($event)"></textarea>
+            <span>Nota para la resolución <small>(opcional, máximo 255 caracteres)</small></span>
+            <textarea
+              maxlength="255"
+              [value]="moderatorNote()"
+              [disabled]="moderatingReportId() !== null"
+              (input)="setModeratorNote($event)"
+            ></textarea>
           </label>
 
+          @if (actionError(); as error) {
+            <p class="action-message action-message--error" role="alert">{{ error }}</p>
+          }
+          @if (actionSuccess(); as message) {
+            <p class="action-message action-message--success" role="status">{{ message }}</p>
+          }
+          @if (!canModerate()) {
+            <p class="actions-notice">Solo administradores y moderadores pueden resolver reportes.</p>
+          }
           <div class="decision-actions">
-            <button type="button" class="keep-button" (click)="resolveReport('REACTIVADO')">
+            <button
+              type="button"
+              class="keep-button"
+              [disabled]="!canModerate() || moderatingReportId() !== null"
+              (click)="moderateReport(report, 'CIERRE_SIN_INFRACCION')"
+            >
               <img src="/assets/moderacion/mantener-activo.svg" alt="">
-              Mantener activo
+              {{ moderatingReportId() === report.id ? 'Guardando…' : report.tipo_reporte === 'Articulo' ? 'Mantener artículo activo' : 'Mantener usuario activo' }}
             </button>
-            <button type="button" class="remove-button" (click)="resolveReport('RETIRADO')">
+            <button
+              type="button"
+              class="remove-button"
+              [disabled]="!canModerate() || moderatingReportId() !== null"
+              (click)="moderateReport(report, report.tipo_reporte === 'Articulo' ? 'RETIRAR_ARTICULO' : 'BLOQUEAR_USUARIO')"
+            >
               <img src="/assets/moderacion/retirar-articulo.svg" alt="">
-              Retirar artículo
+              {{ report.tipo_reporte === 'Articulo' ? 'Retirar artículo' : 'Bloquear usuario' }}
             </button>
           </div>
         </div>
       </article>
     } @else {
-      <section class="empty-detail">
-        <h2>Cola de revisión vacía</h2>
-        <p>Selecciona otro filtro o vuelve más tarde para revisar nuevos reportes.</p>
+      <section class="empty-detail" role="status">
+        <h2>{{ loading() ? 'Cargando reportes…' : 'Cola de revisión vacía' }}</h2>
+        <p>{{ loadError() || 'Selecciona otro filtro o vuelve más tarde para revisar nuevos reportes.' }}</p>
       </section>
     }
   </div>
@@ -145,25 +214,30 @@
         <img src="/assets/moderacion/ver-historial.svg" alt="">
       </a>
     </header>
-
-    @for (activity of activities().slice(0, 2); track activity.id) {
-      <div class="activity-row">
-        <span class="activity-icon" [class.removed]="activity.resultado === 'RETIRADO'">
-          @if (activity.resultado === 'REACTIVADO') {
-            <img src="/assets/moderacion/articulo-reactivado.svg" alt="">
-          } @else {
-            <img src="/assets/moderacion/articulo-retirado.svg" alt="">
-          }
-        </span>
-        <div class="activity-description">
-          <strong>{{ activity.accion }}</strong>
-          <span>{{ activity.articulo }} · {{ activity.reporteId }}</span>
+    @if (activityError(); as error) {
+      <p class="empty-activity" role="alert">{{ error }}</p>
+    } @else if (activityLoading()) {
+      <p class="empty-activity" role="status">Cargando actividad…</p>
+    } @else {
+      @for (item of activity().slice(0, 2); track item.moderation.id) {
+        <div class="activity-row">
+          <span class="activity-icon" [class.removed]="isRemovalAction(item.moderation.accion)">
+            @if (isRemovalAction(item.moderation.accion)) {
+              <img src="/assets/moderacion/articulo-retirado.svg" alt="">
+            } @else {
+              <img src="/assets/moderacion/articulo-reactivado.svg" alt="">
+            }
+          </span>
+          <div class="activity-description">
+            <strong>{{ actionLabel(item.moderation.accion) }}</strong>
+            <span>{{ targetLabel(item.report) }} · REP-{{ item.report.id }}</span>
+          </div>
+          <span class="activity-moderator">Moderador #{{ item.moderation.moderador_id }}</span>
+          <time>{{ formatDate(item.moderation.creado_en) }}</time>
         </div>
-        <span class="activity-moderator">{{ activity.moderador }}</span>
-        <time>{{ activity.fecha }}</time>
-      </div>
-    } @empty {
-      <p class="empty-activity">Todavía no hay actividad registrada.</p>
+      } @empty {
+        <p class="empty-activity" role="status">Todavía no hay actividad registrada.</p>
+      }
     }
   </section>
 </section>

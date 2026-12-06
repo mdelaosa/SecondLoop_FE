@@ -4,7 +4,6 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { ServiceAuth } from '../../services/service-auth';
 import { AuthSessionService } from '../../services/auth-session.service';
-import { Rol } from '../../models/rol';
 
 @Component({
   selector: 'app-login',
@@ -41,15 +40,15 @@ export class Login {
     }
 
     try {
-      const role: Rol | null = await this.ServicioAuth.obtenerRolUsuario(response.token);
-      if (!role) {
+      const profile = await this.ServicioAuth.obtenerPerfilUsuario(response.token);
+      if (!profile) {
         this.session.logout();
         this.mensajeError = 'No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.';
         return;
       }
-      this.session.setAuthenticated(response.token, role);
+      this.session.setAuthenticated(response.token, profile);
       await this.router.navigateByUrl(
-        role === 'MODERADOR' || role === 'ADMINISTRADOR' ? '/moderacion' : '/',
+        profile.rol === 'MODERADOR' || profile.rol === 'ADMINISTRADOR' ? '/moderacion' : '/',
       );
     } catch {
       this.session.logout();

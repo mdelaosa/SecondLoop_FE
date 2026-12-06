@@ -1,38 +1,44 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Rol } from '../models/rol';
-import { ServiceAuth } from './service-auth';
+import { PerfilUsuarioSesion, ServiceAuth } from './service-auth';
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
   private readonly auth = inject(ServiceAuth);
   private readonly roleState = signal<Rol | null>(null);
+  private readonly profileState = signal<PerfilUsuarioSesion | null>(null);
   readonly role = this.roleState.asReadonly();
+  readonly profile = this.profileState.asReadonly();
 
-  setAuthenticated(token: string, role: Rol): void {
+  setAuthenticated(token: string, profile: PerfilUsuarioSesion): void {
     localStorage.setItem('token', token);
-    this.roleState.set(role);
+    this.profileState.set(profile);
+    this.roleState.set(profile.rol);
   }
 
   async resolveRole(): Promise<Rol | null> {
     const token = localStorage.getItem('token');
     if (!token) {
       this.roleState.set(null);
+      this.profileState.set(null);
       return null;
     }
 
-    if (this.roleState()) {
-      return this.roleState();
+    const profile = this.profileState();
+    if (profile) {
+      return profile.rol;
     }
 
     try {
-      const role = await this.auth.obtenerRolUsuario(token);
-      if (!role) {
+      const profile = await this.auth.obtenerPerfilUsuario(token);
+      if (!profile) {
         this.logout();
         return null;
       }
-      this.roleState.set(role);
-      return role;
+      this.profileState.set(profile);
+      this.roleState.set(profile.rol);
+      return profile.rol;
     } catch (error) {
       if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status)) {
         this.logout();
@@ -45,5 +51,6 @@ export class AuthSessionService {
   logout(): void {
     localStorage.removeItem('token');
     this.roleState.set(null);
+    this.profileState.set(null);
   }
 }

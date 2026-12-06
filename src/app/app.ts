@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { Footer } from './components/footer/footer';
 import { Navbar } from './components/navbar/navbar';
+import { AuthSessionService } from './services/auth-session.service';
 
 @Component({
   selector: 'app-root',
@@ -13,9 +14,15 @@ import { Navbar } from './components/navbar/navbar';
 })
 export class App {
   private readonly router = inject(Router);
+  private readonly session = inject(AuthSessionService);
   readonly isModerationRoute = signal(this.router.url.startsWith('/moderacion'));
+  readonly userRole = this.session.role;
 
   constructor() {
+    void this.session.resolveRole().catch((error: unknown) => {
+      console.error('No se pudo restaurar la sesión del usuario.', error);
+    });
+
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
