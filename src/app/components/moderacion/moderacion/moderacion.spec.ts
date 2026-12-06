@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { Rol } from '../../../models/rol';
 import { PerfilUsuarioSesion } from '../../../services/service-auth';
 import { AuthSessionService } from '../../../services/auth-session.service';
+import { SocketService } from '../../../services/socket.service';
 import { ModeracionShell } from './moderacion';
 
 describe('ModeracionShell', () => {
@@ -31,6 +32,7 @@ describe('ModeracionShell', () => {
             logout: vi.fn(),
           },
         },
+        { provide: SocketService, useValue: { desconectar: vi.fn() } },
       ],
     }).compileComponents();
 

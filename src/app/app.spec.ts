@@ -1,11 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
 import { Rol } from './models/rol';
 import { AuthSessionService } from './services/auth-session.service';
+import { NotificacionesService } from './services/notificaciones.service';
+import { SocketService } from './services/socket.service';
 
 describe('App', () => {
   const role = signal<Rol | null>(null);
@@ -23,6 +26,18 @@ describe('App', () => {
             role: role.asReadonly(),
             resolveRole: vi.fn().mockResolvedValue('USUARIO'),
           },
+        },
+        {
+          provide: SocketService,
+          useValue: {
+            desconectar: vi.fn(),
+            escucharMensajes: () => EMPTY,
+            escucharNotificacionesLeidas: () => EMPTY,
+          },
+        },
+        {
+          provide: NotificacionesService,
+          useValue: { obtenerNotificaciones: vi.fn().mockResolvedValue([]) },
         },
       ],
     }).compileComponents();

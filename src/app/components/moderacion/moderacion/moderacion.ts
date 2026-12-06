@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Brand } from '../../brand/brand';
 import { AuthSessionService } from '../../../services/auth-session.service';
+import { SocketService } from '../../../services/socket.service';
 
 @Component({
   selector: 'app-moderacion',
@@ -12,6 +13,7 @@ import { AuthSessionService } from '../../../services/auth-session.service';
 export class ModeracionShell {
   private readonly router = inject(Router);
   private readonly session = inject(AuthSessionService);
+  private readonly socket = inject(SocketService);
 
   readonly role = this.session.role;
   readonly profile = this.session.profile;
@@ -68,6 +70,7 @@ export class ModeracionShell {
   }
 
   logout(): void {
+    this.socket.desconectar();
     this.session.logout();
     this.userMenuOpen.set(false);
     this.mobileMenuOpen.set(false);

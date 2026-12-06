@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { Footer } from './components/footer/footer';
 import { Navbar } from './components/navbar/navbar';
 import { AuthSessionService } from './services/auth-session.service';
+import { SocketService } from './services/socket.service';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +16,7 @@ import { AuthSessionService } from './services/auth-session.service';
 export class App {
   private readonly router = inject(Router);
   private readonly session = inject(AuthSessionService);
+  private readonly socket = inject(SocketService);
   readonly isModerationRoute = signal(this.router.url.startsWith('/moderacion'));
   readonly userRole = this.session.role;
 
@@ -31,5 +33,11 @@ export class App {
       .subscribe((event) => {
         this.isModerationRoute.set(event.urlAfterRedirects.startsWith('/moderacion'));
       });
+  }
+
+  cerrarSesion(): void {
+    this.socket.desconectar();
+    this.session.logout();
+    void this.router.navigateByUrl('/');
   }
 }
