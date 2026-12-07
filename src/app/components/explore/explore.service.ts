@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 export interface ApiArticle {
   id: number;
+  categoria_id: number;
   titulo: string;
   descripcion: string;
   precio: number | string;

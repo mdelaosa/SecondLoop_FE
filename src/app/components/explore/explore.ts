@@ -1,13 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiArticle, ExploreService } from './explore.service';
+import { ExploreScrollService } from './explore-scroll.service';
 
 type Gender = 'Mujer' | 'Hombre' | 'Unisex';
 type FilterName = 'gender' | 'category' | 'size' | 'condition' | 'location';
@@ -19,6 +23,7 @@ interface Product {
   size: string;
   gender: Gender;
   category: string;
+  categoryId: number;
   price: number;
   condition: string;
   description: string;
@@ -27,21 +32,29 @@ interface Product {
 }
 
 @Component({
+  imports: [RouterLink],
   selector: 'app-explore',
   templateUrl: './explore.html',
   styleUrl: './explore.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Explore implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly exploreService = inject(ExploreService);
+  private readonly exploreScrollService = inject(ExploreScrollService);
+  private readonly route = inject(ActivatedRoute);
+  private routeCategoryId: number | null = null;
 
   readonly products = signal<Product[]>([]);
+  readonly availableProducts = signal<Product[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
+  readonly pageSize = 12;
+  readonly currentPage = signal(1);
 
   readonly sizes = computed(() => {
     const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
-    return [...new Set(this.products().map((product) => product.size))].sort((a, b) => {
+    return [...new Set(this.availableProducts().map((product) => product.size))].sort((a, b) => {
       const aIndex = order.indexOf(a);
       const bIndex = order.indexOf(b);
       return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
@@ -50,22 +63,24 @@ export class Explore implements OnInit {
   readonly genders = computed(() => {
     const order: Gender[] = ['Mujer', 'Hombre', 'Unisex'];
     return order
-      .filter((gender) => this.products().some((product) => product.gender === gender))
+      .filter((gender) => this.availableProducts().some((product) => product.gender === gender))
       .map((gender) => ({ value: gender, label: gender }));
   });
   readonly categoryGroups = computed(() => {
-    const categories = [...new Set(this.products().map((product) => product.category))].sort((a, b) =>
-      a.localeCompare(b, 'es'),
-    );
+    const categories = [
+      ...new Set(this.availableProducts().map((product) => product.category)),
+    ].sort((a, b) => a.localeCompare(b, 'es'));
     return categories.length ? [{ label: 'Categorías', categories }] : [];
   });
   readonly conditions = computed(() => {
     const order = ['Nuevo', 'Como nuevo', 'Buen estado', 'Aceptable'];
-    return order.filter((condition) => this.products().some((product) => product.condition === condition));
+    return order.filter((condition) =>
+      this.availableProducts().some((product) => product.condition === condition),
+    );
   });
   readonly selectedMaxPrice = signal<number | null>(null);
   readonly priceBounds = computed(() => {
-    const prices = this.products()
+    const prices = this.availableProducts()
       .map((product) => product.price)
       .filter((price) => Number.isFinite(price));
     return prices.length
@@ -98,8 +113,8 @@ export class Explore implements OnInit {
     return `Precio: ${this.formatPrice(this.priceSliderMin())} € - ${this.formatPrice(this.priceSliderMax())} €`;
   });
   readonly locations = computed(() =>
-    [...new Set(this.products().map((product) => product.location).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'es'),
+    [...new Set(this.availableProducts().map((product) => product.location).filter(Boolean))].sort(
+      (a, b) => a.localeCompare(b, 'es'),
     ),
   );
 
@@ -116,16 +131,38 @@ export class Explore implements OnInit {
   readonly favoriteIds = signal<Set<number>>(new Set());
 
   ngOnInit(): void {
-    this.exploreService.getArticles().subscribe({
-      next: (articles) => {
-        this.products.set(articles.map((article) => this.toProduct(article)));
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loadError.set('No se pudieron cargar los artículos. Comprueba que el backend esté en marcha.');
-        this.loading.set(false);
-      },
-    });
+    const categoryIdParam = this.route.snapshot.queryParamMap.get('categoria_id');
+    const categoryId = Number(categoryIdParam);
+    if (categoryIdParam && Number.isSafeInteger(categoryId) && categoryId > 0) {
+      this.routeCategoryId = categoryId;
+    }
+
+    this.exploreService
+      .getArticles()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (articles) => {
+          const products = articles.map((article) => this.toProduct(article));
+          this.availableProducts.set(products);
+          if (this.routeCategoryId !== null) {
+            const routeCategory = products.find(
+              (product) => product.categoryId === this.routeCategoryId,
+            );
+            this.selectedCategory.set(routeCategory?.category ?? '');
+          }
+
+          this.products.set(products);
+          this.loading.set(false);
+          const page = this.exploreScrollService.restorePosition();
+          if (page !== null) this.goToPage(page);
+        },
+        error: () => {
+          this.loadError.set(
+            'No se pudieron cargar los artículos. Comprueba que el backend esté en marcha.',
+          );
+          this.loading.set(false);
+        },
+      });
   }
 
   readonly filteredProducts = computed(() => {
@@ -140,7 +177,7 @@ export class Explore implements OnInit {
 
     return this.products().filter((product) => {
       const searchableText =
-        `${product.brand} ${product.name} ${product.size} ${product.gender} ${product.condition} ${product.description}`.toLocaleLowerCase('es');
+        `${product.brand} ${product.name} ${product.category} ${product.description}`.toLocaleLowerCase('es');
 
       return (
         (!term || searchableText.includes(term)) &&
@@ -167,13 +204,35 @@ export class Explore implements OnInit {
       ),
   );
   readonly resultSummary = computed(() =>
-    this.hasActiveFilters()
+    this.hasActiveFilters() || this.searchTerm().trim()
       ? `Mostrando ${this.filteredProducts().length} artículos`
       : 'Mostrando todos los artículos',
   );
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredProducts().length / this.pageSize)),
+  );
+  readonly paginatedProducts = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.filteredProducts().slice(start, start + this.pageSize);
+  });
 
   onSearch(event: Event): void {
     this.searchTerm.set((event.target as HTMLInputElement).value);
+    this.currentPage.set(1);
+  }
+
+  rememberScrollPosition(event: MouseEvent): void {
+    if (
+      event.button !== 0 ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+
+    this.exploreScrollService.rememberPosition(this.currentPage());
   }
 
   toggleFilters(): void {
@@ -205,6 +264,7 @@ export class Explore implements OnInit {
         break;
       case 'category':
         this.selectedCategory.set(value);
+        if (!value) this.routeCategoryId = null;
         break;
       case 'condition':
         this.selectedCondition.set(value);
@@ -215,6 +275,7 @@ export class Explore implements OnInit {
     }
 
     this.openDropdown.set(null);
+    this.currentPage.set(1);
   }
 
   onMinPriceChange(event: Event): void {
@@ -224,6 +285,7 @@ export class Explore implements OnInit {
     this.selectedMinPrice.set(
       selectedPrice <= this.priceBounds().minimum ? null : selectedPrice,
     );
+    this.currentPage.set(1);
   }
 
   onMaxPriceChange(event: Event): void {
@@ -233,6 +295,21 @@ export class Explore implements OnInit {
     this.selectedMaxPrice.set(
       selectedPrice >= this.priceBounds().maximum ? null : selectedPrice,
     );
+    this.currentPage.set(1);
+  }
+
+  goToPage(page: number): void {
+    if (Number.isInteger(page) && page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  previousPage(): void {
+    this.goToPage(this.currentPage() - 1);
+  }
+
+  nextPage(): void {
+    this.goToPage(this.currentPage() + 1);
   }
 
   formatPrice(price: number): string {
@@ -325,6 +402,14 @@ export class Explore implements OnInit {
     this.selectedMinPrice.set(null);
     this.selectedMaxPrice.set(null);
     this.selectedLocation.set('');
+    this.routeCategoryId = null;
+    this.currentPage.set(1);
+  }
+
+  applyFilters(): void {
+    this.filtersOpen.set(false);
+    this.openDropdown.set(null);
+    this.currentPage.set(1);
   }
 
   isFavorite(productId: number): boolean {
@@ -364,6 +449,7 @@ export class Explore implements OnInit {
       size: article.talla === 'UNICA' ? 'Única' : article.talla,
       gender: genderLabels[article.genero],
       category: article.categoria_nombre,
+      categoryId: article.categoria_id,
       price: Number(article.precio),
       condition: conditionLabels[article.estado_conservacion],
       description: article.descripcion,

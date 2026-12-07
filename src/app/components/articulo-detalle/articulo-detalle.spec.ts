@@ -1,5 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { ArticuloDetalle } from './articulo-detalle';
 import { ArticuloInfo } from './info/articulo-info';
 import { ARTICULO_MOCK } from './articulo-mock';
@@ -7,17 +10,33 @@ import { ARTICULO_MOCK } from './articulo-mock';
 describe('ArticuloDetalle', () => {
   let fixture: ComponentFixture<ArticuloDetalle>;
   let el: HTMLElement;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ArticuloDetalle],
-      providers: [provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ id: '1' })) },
+        },
+      ],
     }).compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ArticuloDetalle);
     el = fixture.nativeElement;
+    fixture.detectChanges();
+    const request = httpMock.expectOne('http://localhost:3000/api/articulos/1');
+    expect(request.request.method).toBe('GET');
+    request.flush(ARTICULO_MOCK);
     await fixture.whenStable();
   });
+
+  afterEach(() => httpMock.verify());
 
   it('muestra el título y el precio aunque el back mande el DECIMAL como texto', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Chaqueta denim vintage');

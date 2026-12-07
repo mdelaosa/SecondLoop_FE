@@ -1,22 +1,28 @@
-@let a = articulo();
-<main class="detalle">
-  <nav class="migas" aria-label="Migas de pan">
-    <a class="migas__link" routerLink="/articulos">
-      <img class="migas__volver" src="assets/articulo-detalle/icon-chevron-right.svg" alt="" width="15" height="15" />
-      Explorar
-    </a>
-    <span class="migas__sep" aria-hidden="true">/</span>
-    <a class="migas__link" routerLink="/articulos" [queryParams]="{ categoria_id: a.categoria_id }">{{
-      a.categoria_nombre
-    }}</a>
-    <span class="migas__sep" aria-hidden="true">/</span>
-    <span class="migas__actual" aria-current="page">{{ a.titulo }}</span>
-  </nav>
+@if (loading()) {
+  <p class="detalle__estado" role="status">Cargando artículo...</p>
+} @else if (loadError()) {
+  <p class="detalle__estado detalle__estado--error" role="alert">{{ loadError() }}</p>
+  <a class="detalle__volver-explorar" routerLink="/articulos">Volver a explorar</a>
+} @else if (articulo(); as a) {
+  <main class="detalle">
+    <nav class="migas" aria-label="Migas de pan">
+      <a class="migas__link" routerLink="/articulos">
+        <img class="migas__volver" src="assets/articulo-detalle/icon-chevron-right.svg" alt="" width="15" height="15" />
+        Explorar
+      </a>
+      <span class="migas__sep" aria-hidden="true">/</span>
+      <a class="migas__link" routerLink="/articulos" [queryParams]="{ categoria_id: a.categoria_id }">{{
+        a.categoria_nombre
+      }}</a>
+      <span class="migas__sep" aria-hidden="true">/</span>
+      <span class="migas__actual" aria-current="page">{{ a.titulo }}</span>
+    </nav>
 
-  <div class="detalle__principal">
-    <app-articulo-galeria [imagenes]="imagenes()" [titulo]="a.titulo" />
-    <app-articulo-info class="detalle__info" [articulo]="a" />
-  </div>
+    <div class="detalle__principal">
+      <app-articulo-galeria [imagenes]="imagenes()" [titulo]="a.titulo" />
+      <app-articulo-info class="detalle__info" [articulo]="a" />
+    </div>
 
-  <app-articulo-sobre [articulo]="a" />
-</main>
+    <app-articulo-sobre [articulo]="a" />
+  </main>
+}

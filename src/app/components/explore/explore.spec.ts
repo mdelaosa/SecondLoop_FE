@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Explore } from './explore';
 import type { ApiArticle } from './explore.service';
 
@@ -16,6 +18,7 @@ const article = (
   localizacion = 'Madrid',
 ): ApiArticle => ({
   id,
+  categoria_id: categoria_nombre === 'Trajes y americanas' ? 1 : 2,
   titulo,
   descripcion: '',
   talla,
@@ -34,7 +37,17 @@ const apiArticles: ApiArticle[] = [
     ...article(1, 'Blazer de lino crudo', 'M', 'M', 'Trajes y americanas', 38, 'BUEN_ESTADO', 'Massimo Dutti'),
     fotos: [{ id: 1, imagen: 'https://example.com/blazer-lino.jpg' }],
   },
-  article(2, 'Abrigo lana camel', 'L', 'H', 'Chaquetas, abrigos y cazadoras', 62, 'COMO_NUEVO', 'COS'),
+  article(
+    2,
+    'Abrigo lana camel',
+    'L',
+    'H',
+    'Chaquetas, abrigos y cazadoras',
+    62,
+    'COMO_NUEVO',
+    'COS',
+    'Madrid',
+  ),
   article(3, 'Chaqueta negra fluida', 'M', 'M', 'Chaquetas, abrigos y cazadoras', 45, 'BUEN_ESTADO', 'Arket'),
   article(4, 'Traje gris grafito', 'XL', 'H', 'Trajes y americanas', 89, 'NUEVO', 'Suitsupply', 'Barcelona'),
   article(5, 'Jersey color block', 'S', 'UNISEX', 'Jerséis, punto y sudaderas', 16.5, 'COMO_NUEVO', 'Thinking MU', 'Valencia'),
@@ -51,7 +64,7 @@ describe('Explore', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Explore],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
@@ -76,8 +89,40 @@ describe('Explore', () => {
     expect(fixture.nativeElement.querySelector('.product-image')?.getAttribute('src')).toBe(
       'https://example.com/blazer-lino.jpg',
     );
+    expect(
+      fixture.nativeElement.querySelector('.product-image-link')?.getAttribute('href'),
+    ).toBe('/articulo/1');
+    expect(
+      fixture.nativeElement.querySelector('.product-details-link')?.getAttribute('href'),
+    ).toBe('/articulo/1');
     expect(fixture.nativeElement.querySelector('app-navbar')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('app-footer')).toBeFalsy();
+  });
+
+  it('should show at most 12 articles per page', () => {
+    const additionalProducts = component.products()
+      .slice(0, 5)
+      .map((product, index) => ({ ...product, id: 100 + index }));
+    component.products.update((products) => [...products, ...additionalProducts]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.product-card')).toHaveLength(12);
+    expect(fixture.nativeElement.querySelector('.pagination')?.textContent).toContain(
+      'Página 1 de 2',
+    );
+
+    (
+      fixture.nativeElement.querySelector(
+        '.pagination__button:last-child',
+      ) as HTMLButtonElement | null
+    )?.click();
+    fixture.detectChanges();
+
+    expect(component.currentPage()).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.product-card')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.pagination')?.textContent).toContain(
+      'Página 2 de 2',
+    );
   });
 
   it('should filter products by the search term', () => {
@@ -86,9 +131,11 @@ describe('Explore', () => {
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(4);
+    expect(fixture.nativeElement.textContent).toContain('Abrigo lana camel');
     expect(fixture.nativeElement.textContent).toContain('Chaqueta negra fluida');
     expect(fixture.nativeElement.textContent).toContain('Chaqueta workwear');
+    expect(fixture.nativeElement.textContent).toContain('Gabardina negra');
   });
 
   it('should filter by size and allow clearing filters', () => {
@@ -106,6 +153,26 @@ describe('Explore', () => {
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(8);
     expect(component.selectedMaxPrice()).toBeNull();
     expect(component.selectedLocation()).toBe('');
+  });
+
+  it('applies search and filters locally without requesting filtered results', () => {
+    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    search.value = 'lino';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    component.selectedSize.set('M');
+    component.selectedGender.set('Mujer');
+    component.selectedCategory.set('Trajes y americanas');
+    component.selectedCondition.set('Buen estado');
+    component.selectedLocation.set('Madrid');
+    component.selectedMaxPrice.set(40);
+
+    component.applyFilters();
+    httpMock.expectNone('http://localhost:3000/api/articulos');
+
+    expect(component.filteredProducts().map((product) => product.name)).toEqual([
+      'Blazer de lino crudo',
+    ]);
   });
 
   it('should provide filter options from the loaded articles', () => {
@@ -253,5 +320,36 @@ describe('Explore', () => {
     fixture.detectChanges();
 
     expect(favorite.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('Explore category route filter', () => {
+  it('selects and filters locally by the category identified by categoria_id', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Explore],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'articulos', component: Explore }]),
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create();
+    const httpMock = TestBed.inject(HttpTestingController);
+    const component = await harness.navigateByUrl('/articulos?categoria_id=1', Explore);
+
+    httpMock.expectOne('http://localhost:3000/api/articulos').flush(apiArticles);
+    await harness.fixture.whenStable();
+    expect(component.selectedCategory()).toBe('Trajes y americanas');
+    httpMock.expectNone('http://localhost:3000/api/articulos');
+
+    component.filtersOpen.set(true);
+    harness.detectChanges();
+    expect(
+      harness.routeNativeElement
+        ?.querySelector('.category-filter .filter-select-value')
+        ?.textContent?.trim(),
+    ).toBe('Trajes y americanas');
+    expect(component.filteredProducts()).toHaveLength(2);
   });
 });
