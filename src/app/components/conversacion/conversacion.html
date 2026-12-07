@@ -1,0 +1,47 @@
+<main class="conversacion-page">
+  <header class="conversacion-header">
+    <a class="conversacion-volver" routerLink="/mensajes">Volver a mensajes</a>
+    <h1 class="conversacion-title">Conversación</h1>
+  </header>
+
+  @if (cargando()) {
+    <p class="conversacion-estado" role="status">Cargando mensajes…</p>
+  } @else if (error()) {
+    <p class="conversacion-error" role="alert">{{ error() }}</p>
+  } @else if (mensajes().length === 0) {
+    <p class="conversacion-vacio">
+      Todavía no hay mensajes en esta conversación. Escribe el primero.
+    </p>
+  } @else {
+    <ol class="hilo" aria-label="Historial de mensajes">
+      @for (mensaje of mensajes(); track mensaje.id) {
+        <li class="hilo-mensaje" [class.is-propio]="esPropio(mensaje)">
+          <span class="hilo-autor">{{ esPropio(mensaje) ? 'Tú' : autor(mensaje) }}</span>
+          <p class="hilo-texto">{{ mensaje.mensaje }}</p>
+          <time class="hilo-hora" [attr.datetime]="mensaje.enviado_en">
+            {{ hora(mensaje.enviado_en) }}
+          </time>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (!cargando() && !error()) {
+  <form class="mensaje-form" aria-label="Escribir un mensaje" (submit)="enviar($event, campo)">
+    <label class="mensaje-etiqueta" for="mensaje-texto">Tu mensaje</label>
+    <textarea
+      id="mensaje-texto"
+      class="mensaje-campo"
+      #campo
+      name="mensaje"
+      rows="2"
+      [disabled]="enviando()"
+      (keydown.enter)="enviarConEnter($event, campo)"
+    ></textarea>
+    @if (errorEnvio()) {
+      <p class="conversacion-error" role="alert">{{ errorEnvio() }}</p>
+    }
+    <button class="mensaje-enviar" type="submit" [disabled]="enviando()">Enviar</button>
+  </form>
+  }
+</main>

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ServiceAuth } from '../../services/service-auth';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -10,7 +10,7 @@ import { ServiceAuth } from '../../services/service-auth';
   styleUrl: './login.scss'
 })
 export class Login {
-  ServicioAuth = inject(ServiceAuth);
+  private readonly auth = inject(AuthService);
   router = inject(Router);
 
   mensajeError = '';
@@ -26,8 +26,14 @@ export class Login {
     const formValue = this.loginForm.getRawValue();
 
     try {
-      const response = await this.ServicioAuth.loginUsuario(formValue.email, formValue.password);
-      localStorage.setItem('token', (response as { token: string }).token);
+      await this.auth.login(formValue.email, formValue.password);
+
+      if (!this.auth.estaAutenticado()) {
+        this.mensajeError = 'No se ha podido iniciar sesión. Inténtalo de nuevo.';
+
+        return;
+      }
+
       this.router.navigate(['/']);
     } catch (error) {
       this.mensajeError = 'Email o contraseña incorrectos';
