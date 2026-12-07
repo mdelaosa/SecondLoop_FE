@@ -31,6 +31,8 @@ export interface Articulo {
   vendedor_foto: string | null;
   /** Provincia del vendedor (usuarios.localizacion). */
   localizacion: string;
+  /** Código postal del vendedor. */
+  codigo_postal?: string;
   fotos: Foto[];
   /** Propuestos al back; todavía no existen en la respuesta. Si no llegan, no se muestran. */
   vendedor_valoracion_media?: number | null;
