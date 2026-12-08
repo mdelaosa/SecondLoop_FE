@@ -3,6 +3,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { API_BASE_URL } from '../../config';
 import { ArticuloDetalle } from './articulo-detalle';
 import { ArticuloInfo } from './info/articulo-info';
 import { ARTICULO_MOCK } from './articulo-mock';
@@ -30,7 +31,7 @@ describe('ArticuloDetalle', () => {
     fixture = TestBed.createComponent(ArticuloDetalle);
     el = fixture.nativeElement;
     fixture.detectChanges();
-    const request = httpMock.expectOne('http://localhost:3000/api/articulos/1');
+    const request = httpMock.expectOne(`${API_BASE_URL}/articulos/1`);
     expect(request.request.method).toBe('GET');
     request.flush(ARTICULO_MOCK);
     fixture.detectChanges();

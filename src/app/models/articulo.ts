@@ -38,3 +38,9 @@ export interface Articulo {
   vendedor_valoracion_media?: number | null;
   vendedor_num_valoraciones?: number;
 }
+
+/** Fields omitted by GET /articulos compared with the detail response. */
+export type ArticuloResumen = Omit<
+  Articulo,
+  'vendedor_nombre' | 'vendedor_foto' | 'vendedor_valoracion_media' | 'vendedor_num_valoraciones'
+>;

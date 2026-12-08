@@ -10,10 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ApiArticle, ExploreService } from './explore.service';
+import type { ArticuloResumen } from '../../models/articulo';
+import { ETIQUETA_CONSERVACION, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
+import { ArticuloService } from '../../services/articulo.service';
 import { ExploreScrollService } from './explore-scroll.service';
 
-type Gender = 'Mujer' | 'Hombre' | 'Unisex';
+type Gender = (typeof ETIQUETA_GENERO)[keyof typeof ETIQUETA_GENERO];
 type FilterName = 'gender' | 'category' | 'size' | 'condition' | 'location';
 
 interface Product {
@@ -40,7 +42,7 @@ interface Product {
 })
 export class Explore implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
-  private readonly exploreService = inject(ExploreService);
+  private readonly articuloService = inject(ArticuloService);
   private readonly exploreScrollService = inject(ExploreScrollService);
   private readonly route = inject(ActivatedRoute);
   private routeCategoryId: number | null = null;
@@ -137,8 +139,8 @@ export class Explore implements OnInit {
       this.routeCategoryId = categoryId;
     }
 
-    this.exploreService
-      .getArticles()
+    this.articuloService
+      .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (articles) => {
@@ -428,30 +430,19 @@ export class Explore implements OnInit {
     });
   }
 
-  private toProduct(article: ApiArticle): Product {
-    const genderLabels: Record<ApiArticle['genero'], Gender> = {
-      H: 'Hombre',
-      M: 'Mujer',
-      UNISEX: 'Unisex',
-    };
-    const conditionLabels: Record<ApiArticle['estado_conservacion'], string> = {
-      NUEVO: 'Nuevo',
-      COMO_NUEVO: 'Como nuevo',
-      BUEN_ESTADO: 'Buen estado',
-      ACEPTABLE: 'Aceptable',
-    };
+  private toProduct(article: ArticuloResumen): Product {
     const firstPhoto = article.fotos?.[0]?.imagen;
 
     return {
       id: article.id,
       brand: article.marca ?? '',
       name: article.titulo,
-      size: article.talla === 'UNICA' ? 'Única' : article.talla,
-      gender: genderLabels[article.genero],
+      size: ETIQUETA_TALLA[article.talla],
+      gender: ETIQUETA_GENERO[article.genero],
       category: article.categoria_nombre,
       categoryId: article.categoria_id,
       price: Number(article.precio),
-      condition: conditionLabels[article.estado_conservacion],
+      condition: ETIQUETA_CONSERVACION[article.estado_conservacion],
       description: article.descripcion,
       location: article.localizacion ?? '',
       imageUrl: firstPhoto && /^https?:\/\//i.test(firstPhoto) ? firstPhoto : null,

@@ -3,36 +3,44 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { API_BASE_URL } from '../../config';
+import type { ArticuloResumen } from '../../models/articulo';
+import type { EstadoConservacion, Genero, Talla } from '../../models/enums';
 import { Explore } from './explore';
-import type { ApiArticle } from './explore.service';
 
 const article = (
   id: number,
   titulo: string,
-  talla: string,
-  genero: ApiArticle['genero'],
+  talla: Talla,
+  genero: Genero,
   categoria_nombre: string,
   precio: number,
-  estado_conservacion: ApiArticle['estado_conservacion'],
+  estado_conservacion: EstadoConservacion,
   marca: string,
   localizacion = 'Madrid',
-): ApiArticle => ({
+): ArticuloResumen => ({
   id,
   categoria_id: categoria_nombre === 'Trajes y americanas' ? 1 : 2,
   titulo,
   descripcion: '',
   talla,
   genero,
+  estado: 'PUBLICADO',
+  publicado_en: '2026-01-01T00:00:00.000Z',
+  vendido_en: null,
   categoria_nombre,
   precio,
   estado_conservacion,
   marca,
+  vendedor_id: 1,
+  vendedor_username: 'vendedor',
   localizacion,
+  codigo_postal: '28001',
   fotos: [],
 });
 
 // Datos de prueba: no llaman a la API, para pruebas automatizadas. Se usan en el test de Explore para simular la respuesta de la API.
-const apiArticles: ApiArticle[] = [
+const apiArticles: ArticuloResumen[] = [
   {
     ...article(1, 'Blazer de lino crudo', 'M', 'M', 'Trajes y americanas', 38, 'BUEN_ESTADO', 'Massimo Dutti'),
     fotos: [{ id: 1, imagen: 'https://example.com/blazer-lino.jpg' }],
@@ -71,7 +79,7 @@ describe('Explore', () => {
     fixture = TestBed.createComponent(Explore);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    const request = httpMock.expectOne('http://localhost:3000/api/articulos');
+    const request = httpMock.expectOne(`${API_BASE_URL}/articulos`);
     expect(request.request.method).toBe('GET');
     request.flush(apiArticles);
     fixture.detectChanges();
@@ -168,7 +176,7 @@ describe('Explore', () => {
     component.selectedMaxPrice.set(40);
 
     component.applyFilters();
-    httpMock.expectNone('http://localhost:3000/api/articulos');
+    httpMock.expectNone(`${API_BASE_URL}/articulos`);
 
     expect(component.filteredProducts().map((product) => product.name)).toEqual([
       'Blazer de lino crudo',
@@ -338,10 +346,10 @@ describe('Explore category route filter', () => {
     const httpMock = TestBed.inject(HttpTestingController);
     const component = await harness.navigateByUrl('/articulos?categoria_id=1', Explore);
 
-    httpMock.expectOne('http://localhost:3000/api/articulos').flush(apiArticles);
+    httpMock.expectOne(`${API_BASE_URL}/articulos`).flush(apiArticles);
     await harness.fixture.whenStable();
     expect(component.selectedCategory()).toBe('Trajes y americanas');
-    httpMock.expectNone('http://localhost:3000/api/articulos');
+    httpMock.expectNone(`${API_BASE_URL}/articulos`);
 
     component.filtersOpen.set(true);
     harness.detectChanges();
