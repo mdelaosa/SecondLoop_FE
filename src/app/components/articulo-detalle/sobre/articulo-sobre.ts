@@ -2,9 +2,11 @@ import { Component, computed, input } from '@angular/core';
 import { Articulo } from '../../../models/articulo';
 import { ETIQUETA_CONSERVACION, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../../models/enums';
 import { fechaRelativa } from '../../../utils/fecha-relativa';
+import { ArticuloZona } from '../zona/articulo-zona';
 
 @Component({
   selector: 'app-articulo-sobre',
+  imports: [ArticuloZona],
   styleUrl: './articulo-sobre.scss',
   templateUrl: './articulo-sobre.html',
 })

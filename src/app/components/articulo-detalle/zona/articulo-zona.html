@@ -1,0 +1,9 @@
+<div class="zona">
+  <div #contenedor class="zona__mapa" [class.is-oculto]="!!error()"></div>
+
+  @if (cargando()) {
+    <p class="zona__estado" role="status">Buscando la zona…</p>
+  } @else if (error()) {
+    <p class="zona__error" role="alert">{{ error() }}</p>
+  }
+</div>
