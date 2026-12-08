@@ -4,8 +4,138 @@
     description="Administra la estructura y el acceso de la plataforma."
   />
 
-  <section class="users-unavailable" role="status">
-    <h2>Listado de usuarios no disponible</h2>
-    <p>{{ unavailableMessage }}</p>
-  </section>
+  @if (usersLoading()) {
+    <p class="users-state" role="status">Cargando usuarios...</p>
+  } @else if (usersError()) {
+    <p class="users-state users-state--error" role="alert">{{ usersError() }}</p>
+  } @else {
+    <section class="users-card" aria-labelledby="users-card-title">
+      <header class="users-card-heading">
+        <div>
+          <h2 id="users-card-title">Usuarios registrados</h2>
+          <p>{{ users().length }} {{ users().length === 1 ? 'cuenta' : 'cuentas' }} en total</p>
+        </div>
+        <input
+          class="users-search"
+          type="search"
+          placeholder="Buscar usuario"
+          aria-label="Buscar usuario por nombre, usuario o email"
+          [value]="search()"
+          (input)="updateSearch($event)"
+        />
+      </header>
+
+      @if (confirmationMessage(); as message) {
+        <div class="users-confirm" role="alertdialog" aria-label="Confirmar cambio">
+          <p>{{ message }}</p>
+          <div class="users-confirm-actions">
+            <button
+              type="button"
+              class="users-button users-button--primary"
+              [disabled]="actionSaving()"
+              (click)="confirmAction()"
+            >
+              {{ actionSaving() ? 'Guardando...' : 'Confirmar' }}
+            </button>
+            <button
+              type="button"
+              class="users-button"
+              [disabled]="actionSaving()"
+              (click)="cancelAction()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (actionError(); as error) {
+        <p class="users-message users-message--error" role="alert">{{ error }}</p>
+      }
+      @if (actionSuccess(); as success) {
+        <p class="users-message users-message--success" role="status">{{ success }}</p>
+      }
+
+      <div class="users-table-scroll">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th scope="col">Usuario</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Registro</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of filteredUsers(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <span class="user-avatar" aria-hidden="true">{{ initials(user) }}</span>
+                    <div>
+                      <p class="user-name">
+                        {{ fullName(user) }}
+                        @if (isCurrentUser(user)) {
+                          <span class="user-self">(tú)</span>
+                        }
+                      </p>
+                      <p class="user-username">&#64;{{ user.username }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <select
+                    class="user-role"
+                    [attr.aria-label]="'Rol de ' + fullName(user)"
+                    [value]="selectedRole(user)"
+                    [disabled]="isCurrentUser(user) || actionSaving()"
+                    (change)="askRoleChange(user, $event)"
+                  >
+                    @for (role of roles; track role.value) {
+                      <option [value]="role.value" [selected]="role.value === selectedRole(user)">
+                        {{ role.label }}
+                      </option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  @if (user.esta_activo) {
+                    <span class="user-status user-status--active">Activo</span>
+                  } @else {
+                    <span class="user-status user-status--suspended">Suspendido</span>
+                  }
+                </td>
+                <td>{{ registrationDate(user) }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="users-button"
+                    [attr.aria-label]="
+                      (user.esta_activo ? 'Suspender a ' : 'Reactivar a ') + fullName(user)
+                    "
+                    [disabled]="isCurrentUser(user) || actionSaving()"
+                    [title]="isCurrentUser(user) ? 'No puedes suspender tu propia cuenta' : ''"
+                    (click)="askStatusChange(user)"
+                  >
+                    {{ user.esta_activo ? 'Suspender' : 'Activar' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="users-empty">
+                  {{
+                    users().length === 0
+                      ? 'No hay usuarios registrados.'
+                      : 'Ningún usuario coincide con la búsqueda.'
+                  }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 </section>

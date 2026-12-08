@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
+import { Rol } from '../models/rol';
 import { API_BASE_URL } from './api-url';
 
 export interface AdministrationStatistics {
@@ -13,6 +14,17 @@ export interface AdministrationStatistics {
 export interface AdministrationCategory {
   id: number;
   nombre: string;
+}
+
+export interface AdministrationUser {
+  id: number;
+  nombre: string;
+  apellidos: string;
+  username: string;
+  email: string;
+  rol: Rol;
+  esta_activo: number;
+  creado_en: string;
 }
 
 export interface PublishedArticleCategory {
@@ -33,6 +45,28 @@ export class AdministrationApiService {
 
   createCategory(nombre: string): Observable<AdministrationCategory> {
     return this.http.post<AdministrationCategory>(`${API_BASE_URL}/categorias`, { nombre });
+  }
+
+  updateCategory(id: number, nombre: string): Observable<AdministrationCategory> {
+    return this.http.put<AdministrationCategory>(`${API_BASE_URL}/categorias/${id}`, { nombre });
+  }
+
+  deleteCategory(id: number): Observable<AdministrationCategory> {
+    return this.http.delete<AdministrationCategory>(`${API_BASE_URL}/categorias/${id}`);
+  }
+
+  getUsers(): Observable<AdministrationUser[]> {
+    return this.http
+      .get<AdministrationUser[] | { usuarios: AdministrationUser[] }>(`${API_BASE_URL}/usuarios`)
+      .pipe(map((response) => (Array.isArray(response) ? response : response.usuarios)));
+  }
+
+  updateUserRole(id: number, rol: Rol): Observable<unknown> {
+    return this.http.patch(`${API_BASE_URL}/usuarios/${id}/rol`, { rol });
+  }
+
+  updateUserStatus(id: number, estado: 0 | 1): Observable<unknown> {
+    return this.http.patch(`${API_BASE_URL}/usuarios/${id}/estado`, { estado });
   }
 
   getPublishedArticles(): Observable<PublishedArticleCategory[]> {

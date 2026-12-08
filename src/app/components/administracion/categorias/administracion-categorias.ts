@@ -34,6 +34,11 @@ export class AdministracionCategorias {
   readonly categorySaving = signal(false);
   readonly categoryCreateError = signal<string | null>(null);
   readonly categoryCreateSuccess = signal<string | null>(null);
+  readonly editingCategoryId = signal<number | null>(null);
+  readonly editingCategoryName = signal('');
+  readonly deletingCategoryId = signal<number | null>(null);
+  readonly categoryActionSaving = signal(false);
+  readonly categoryActionError = signal<string | null>(null);
   readonly categories = computed<CategoryView[]>(() => {
     const counts = this.articleCounts();
 
@@ -152,19 +157,129 @@ export class AdministracionCategorias {
       });
   }
 
-  private getCategoryErrorMessage(error: unknown): string {
+  startCategoryEdit(category: CategoryView): void {
+    if (this.categoryActionSaving()) {
+      return;
+    }
+
+    this.clearCategoryMessages();
+    this.deletingCategoryId.set(null);
+    this.editingCategoryName.set(category.name);
+    this.editingCategoryId.set(category.id);
+  }
+
+  updateEditingCategoryName(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.editingCategoryName.set(event.target.value);
+    }
+  }
+
+  saveCategoryEdit(event: SubmitEvent, category: CategoryView): void {
+    event.preventDefault();
+    const nombre = this.editingCategoryName().trim();
+    if (!nombre || this.categoryActionSaving()) {
+      return;
+    }
+    if (nombre === category.name) {
+      this.editingCategoryId.set(null);
+      return;
+    }
+
+    this.categoryActionSaving.set(true);
+    this.clearCategoryMessages();
+
+    this.api
+      .updateCategory(category.id, nombre)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.categoryRows.update((categories) =>
+            categories
+              .map((row) => (row.id === updated.id ? updated : row))
+              .sort((left, right) => left.nombre.localeCompare(right.nombre)),
+          );
+          this.editingCategoryId.set(null);
+          this.categoryCreateSuccess.set(
+            `La categoría «${category.name}» ahora se llama «${updated.nombre}».`,
+          );
+          this.categoryActionSaving.set(false);
+        },
+        error: (error: unknown) => {
+          this.categoryActionError.set(this.getCategoryErrorMessage(error, 'renombrar'));
+          this.categoryActionSaving.set(false);
+        },
+      });
+  }
+
+  askCategoryDelete(category: CategoryView): void {
+    if (this.categoryActionSaving()) {
+      return;
+    }
+
+    this.clearCategoryMessages();
+    this.editingCategoryId.set(null);
+    this.deletingCategoryId.set(category.id);
+  }
+
+  cancelCategoryAction(): void {
+    if (this.categoryActionSaving()) {
+      return;
+    }
+
+    this.editingCategoryId.set(null);
+    this.deletingCategoryId.set(null);
+    this.categoryActionError.set(null);
+  }
+
+  confirmCategoryDelete(category: CategoryView): void {
+    if (this.categoryActionSaving()) {
+      return;
+    }
+
+    this.categoryActionSaving.set(true);
+    this.clearCategoryMessages();
+
+    this.api
+      .deleteCategory(category.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.categoryRows.update((categories) =>
+            categories.filter((row) => row.id !== category.id),
+          );
+          this.deletingCategoryId.set(null);
+          this.categoryCreateSuccess.set(`Se eliminó la categoría «${category.name}».`);
+          this.categoryActionSaving.set(false);
+        },
+        error: (error: unknown) => {
+          this.deletingCategoryId.set(null);
+          this.categoryActionError.set(this.getCategoryErrorMessage(error, 'eliminar'));
+          this.categoryActionSaving.set(false);
+        },
+      });
+  }
+
+  private clearCategoryMessages(): void {
+    this.categoryActionError.set(null);
+    this.categoryCreateSuccess.set(null);
+  }
+
+  private getCategoryErrorMessage(
+    error: unknown,
+    action: 'crear' | 'renombrar' | 'eliminar' = 'crear',
+  ): string {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 401) {
-        return 'Inicia sesión para crear una categoría.';
+        return `Inicia sesión para ${action} una categoría.`;
       }
       if (error.status === 403) {
-        return 'Solo un administrador puede crear categorías.';
+        return `Solo un administrador puede ${action} categorías.`;
       }
       const message = error.error?.message;
       if (typeof message === 'string') {
         return message;
       }
     }
-    return 'No se pudo crear la categoría. Inténtalo de nuevo más tarde.';
+    return `No se pudo ${action} la categoría. Inténtalo de nuevo más tarde.`;
   }
 }
