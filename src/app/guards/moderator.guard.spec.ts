@@ -28,12 +28,16 @@ describe('moderatorGuard', () => {
       moderatorGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
     );
 
-  it('allows moderators and administrators', async () => {
+  it('allows moderators only', async () => {
     role = 'MODERADOR';
     expect(await canActivate()).toBe(true);
 
     role = 'ADMINISTRADOR';
-    expect(await canActivate()).toBe(true);
+    const result = await canActivate();
+
+    expect(result instanceof UrlTree ? TestBed.inject(Router).serializeUrl(result) : null).toBe(
+      '/administracion',
+    );
   });
 
   it('redirects users without a moderation role to login', async () => {

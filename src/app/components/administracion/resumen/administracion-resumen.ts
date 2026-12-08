@@ -1,10 +1,11 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdministrationPageHeader } from '../page-header/page-header';
 import {
   AdministrationApiService,
   AdministrationStatistics,
 } from '../../../services/administration-api.service';
+import { AuthSessionService } from '../../../services/auth-session.service';
 
 interface SummaryMetric {
   label: string;
@@ -22,8 +23,14 @@ interface SummaryMetric {
 })
 export class AdministracionResumen {
   private readonly api = inject(AdministrationApiService);
+  private readonly session = inject(AuthSessionService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly greeting = computed(() => {
+    const profile = this.session.profile();
+    const name = profile?.nombre.trim() || profile?.username.trim();
+    return name ? `Hola, ${name}` : 'Hola';
+  });
   readonly metrics = signal<SummaryMetric[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

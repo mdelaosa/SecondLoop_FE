@@ -27,7 +27,7 @@
                 <a class="btn-text" routerLink="/perfil" (click)="closeMenu()">Perfil</a>
                 <a class="btn-primary" routerLink="/articulos/nuevo" (click)="closeMenu()">+ Vender</a>
             }
-            @if (userRole() === 'MODERADOR' || userRole() === 'ADMINISTRADOR') {
+            @if (userRole() === 'MODERADOR') {
                 <a class="btn-text" routerLink="/moderacion" (click)="closeMenu()">Moderación</a>
             }
             @if (userRole() === 'ADMINISTRADOR') {

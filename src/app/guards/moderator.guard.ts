@@ -7,8 +7,12 @@ export const moderatorGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const role = await session.resolveRole();
 
-  if (role === 'MODERADOR' || role === 'ADMINISTRADOR') {
+  if (role === 'MODERADOR') {
     return true;
+  }
+
+  if (role === 'ADMINISTRADOR') {
+    return router.createUrlTree(['/administracion']);
   }
 
   return router.createUrlTree(['/login']);
