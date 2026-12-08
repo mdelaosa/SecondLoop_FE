@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ArticuloDetalle } from './articulo-detalle';
@@ -11,7 +13,8 @@ describe('ArticuloDetalle', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ArticuloDetalle],
-      providers: [provideRouter([])],
+      // El mapa hace una petición al crearse: acá queda en vuelo, sin salir a la red.
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ArticuloDetalle);
