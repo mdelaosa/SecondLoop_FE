@@ -101,7 +101,7 @@ describe('ModeracionHistorial', () => {
 
     expect(element.textContent).toContain('No disponible: el reporte ya está en revisión.');
     expect(element.textContent?.replace(/\s+/g, ' ')).toContain(
-      'esta acción no revierte la decisión de moderación anterior',
+      'Esta acción no revierte la decisión de moderación anterior',
     );
     expect(reportesApi.moderateReport).toHaveBeenCalledWith({
       accion: 'REABRIR_REPORTE',

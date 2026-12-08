@@ -57,7 +57,10 @@
                     {{ actionLabel(item.moderation.accion) }}
                   </span>
                   @if (!canUndo(item)) {
-                    <small> No disponible: el reporte ya está en revisión. </small>
+                    <small>
+                      No disponible: el reporte ya está en revisión. Esta acción no revierte la
+                      decisión de moderación anterior.
+                    </small>
                   }
                 </td>
                 <td data-label="Artículo y reporte">
