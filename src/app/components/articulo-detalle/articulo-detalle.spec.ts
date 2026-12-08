@@ -33,6 +33,13 @@ describe('ArticuloDetalle', () => {
     const request = httpMock.expectOne('http://localhost:3000/api/articulos/1');
     expect(request.request.method).toBe('GET');
     request.flush(ARTICULO_MOCK);
+    fixture.detectChanges();
+    const geocodificacion = httpMock.expectOne(
+      (req) =>
+        req.url === 'https://nominatim.openstreetmap.org/search' &&
+        req.params.get('postalcode') === ARTICULO_MOCK.codigo_postal,
+    );
+    geocodificacion.flush([{ lat: '40.4168', lon: '-3.7038' }]);
     await fixture.whenStable();
   });
 
