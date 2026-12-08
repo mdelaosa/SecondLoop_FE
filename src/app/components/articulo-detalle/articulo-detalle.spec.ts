@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { API_BASE_URL } from '../../config';
+import { vi } from 'vitest';
+import { ReportesApiService } from '../../services/reportes-api.service';
 import { ArticuloDetalle } from './articulo-detalle';
 import { ArticuloInfo } from './info/articulo-info';
 import { ARTICULO_MOCK } from './articulo-mock';
@@ -12,8 +14,13 @@ describe('ArticuloDetalle', () => {
   let fixture: ComponentFixture<ArticuloDetalle>;
   let el: HTMLElement;
   let httpMock: HttpTestingController;
+  const moderationApi = {
+    createReport: vi.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(async () => {
+    moderationApi.createReport.mockReset();
+    moderationApi.createReport.mockResolvedValue(undefined);
     await TestBed.configureTestingModule({
       imports: [ArticuloDetalle],
       providers: [
@@ -22,8 +29,12 @@ describe('ArticuloDetalle', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ id: '1' })) },
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ id: '1' }) },
+            paramMap: of(convertToParamMap({ id: '1' })),
+          },
         },
+        { provide: ReportesApiService, useValue: moderationApi },
       ],
     }).compileComponents();
 
@@ -35,6 +46,8 @@ describe('ArticuloDetalle', () => {
     expect(request.request.method).toBe('GET');
     request.flush(ARTICULO_MOCK);
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const geocodificacion = httpMock.expectOne(
       (req) =>
         req.url === 'https://nominatim.openstreetmap.org/search' &&
@@ -42,11 +55,12 @@ describe('ArticuloDetalle', () => {
     );
     geocodificacion.flush([{ lat: '40.4168', lon: '-3.7038' }]);
     await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   afterEach(() => httpMock.verify());
 
-  it('muestra el título y el precio aunque el back mande el DECIMAL como texto', () => {
+  it('carga el artículo de la URL desde la API y conserva los DECIMAL como texto', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Chaqueta denim vintage');
     expect(el.querySelector('.info__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
   });
@@ -89,18 +103,108 @@ describe('ArticuloDetalle', () => {
 });
 
 describe('ArticuloInfo', () => {
-  it('avisa y desactiva el contacto si el artículo está vendido', async () => {
+  const moderationApi = {
+    createReport: vi.fn().mockResolvedValue(undefined),
+  };
+
+  beforeEach(() => {
+    moderationApi.createReport.mockClear();
+    moderationApi.createReport.mockResolvedValue(undefined);
+  });
+
+  it('avisa y desactiva el contacto y el reporte si el artículo no está publicado', async () => {
     await TestBed.configureTestingModule({
       imports: [ArticuloInfo],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: ReportesApiService, useValue: moderationApi },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(ArticuloInfo);
-    fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, estado: 'VENDIDO' });
+    fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, estado: 'EN_REVISION' });
+    fixture.detectChanges();
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelector('.info__aviso')?.textContent).toContain('Vendido');
+    expect(el.querySelector('.info__aviso')?.textContent).toContain('En revisión');
     expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('.reportar')?.disabled).toBe(true);
+  });
+
+  it('envía el reporte con motivo y detalle solo al enviar el formulario', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ArticuloInfo],
+      providers: [
+        provideRouter([]),
+        { provide: ReportesApiService, useValue: moderationApi },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ArticuloInfo);
+    fixture.componentRef.setInput('articulo', ARTICULO_MOCK);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    el.querySelector<HTMLButtonElement>('.reportar')!.click();
+    fixture.detectChanges();
+    expect(moderationApi.createReport).not.toHaveBeenCalled();
+
+    const motivo = el.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    motivo.click();
+    motivo.dispatchEvent(new Event('change', { bubbles: true }));
+    const detalle = el.querySelector<HTMLTextAreaElement>('textarea[formControlName="detalle"]')!;
+    detalle.value = 'La marca no coincide con la etiqueta.';
+    detalle.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    el.querySelector<HTMLFormElement>('.report-dialog form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+
+    await fixture.whenStable();
+    expect(moderationApi.createReport).toHaveBeenCalledWith({
+      articulo_id: ARTICULO_MOCK.id,
+      usuario_reportado_id: null,
+      motivo: 'Producto falsificado',
+      detalle: 'La marca no coincide con la etiqueta.',
+    });
+    expect(el.querySelector('.report-success')?.textContent).toContain('reporte del artículo');
+  });
+
+  it('reporta al vendedor pasando solo su usuario_reportado_id', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ArticuloInfo],
+      providers: [
+        provideRouter([]),
+        { provide: ReportesApiService, useValue: moderationApi },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ArticuloInfo);
+    fixture.componentRef.setInput('articulo', ARTICULO_MOCK);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    el.querySelector<HTMLButtonElement>('.reportar')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.report-dialog__tabs button:nth-child(2)')!.click();
+    fixture.detectChanges();
+
+    const motivo = el.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    motivo.click();
+    motivo.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    el.querySelector<HTMLFormElement>('.report-dialog form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+
+    await fixture.whenStable();
+    expect(moderationApi.createReport).toHaveBeenCalledWith({
+      articulo_id: null,
+      usuario_reportado_id: ARTICULO_MOCK.vendedor_id,
+      motivo: 'Comportamiento inapropiado',
+      detalle: null,
+    });
+    expect(el.querySelector('.report-success')?.textContent).toContain('reporte del usuario');
   });
 });

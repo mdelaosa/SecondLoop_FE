@@ -1,7 +1,9 @@
 import { Component, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
+import { ServiceAuth } from '../../services/service-auth';
+import { AuthSessionService } from '../../services/auth-session.service';
 
 @Component({
   selector: 'app-login',
@@ -10,8 +12,9 @@ import { AuthService } from '../../services/auth.service';
   styleUrl: './login.scss'
 })
 export class Login {
-  private readonly auth = inject(AuthService);
-  router = inject(Router);
+  ServicioAuth = inject(ServiceAuth);
+  private readonly session = inject(AuthSessionService);
+  private readonly router = inject(Router);
 
   mensajeError = '';
 
@@ -25,18 +28,31 @@ export class Login {
     this.mensajeError = '';
     const formValue = this.loginForm.getRawValue();
 
+    let response: { token: string };
     try {
-      await this.auth.login(formValue.email, formValue.password);
+      response = await this.ServicioAuth.loginUsuario(formValue.email, formValue.password);
+    } catch (error) {
+      this.mensajeError =
+        error instanceof HttpErrorResponse && error.status === 401
+          ? 'Email o contraseña incorrectos'
+          : 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+      return;
+    }
 
-      if (!this.auth.estaAutenticado()) {
-        this.mensajeError = 'No se ha podido iniciar sesión. Inténtalo de nuevo.';
-
+    try {
+      const profile = await this.ServicioAuth.obtenerPerfilUsuario(response.token);
+      if (!profile) {
+        this.session.logout();
+        this.mensajeError = 'No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.';
         return;
       }
-
-      this.router.navigate(['/']);
-    } catch (error) {
-      this.mensajeError = 'Email o contraseña incorrectos';
+      this.session.setAuthenticated(response.token, profile);
+      await this.router.navigateByUrl(
+        profile.rol === 'MODERADOR' || profile.rol === 'ADMINISTRADOR' ? '/moderacion' : '/',
+      );
+    } catch {
+      this.session.logout();
+      this.mensajeError = 'No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.';
     }
   }
 }

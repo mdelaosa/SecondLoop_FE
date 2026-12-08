@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -44,8 +45,12 @@ export class ArticuloDetalle implements OnInit {
 
           return this.articuloService.getById(id).pipe(
             tap((articulo) => this.articulo.set(articulo)),
-            catchError(() => {
-              this.loadError.set('No se pudo cargar el artículo solicitado.');
+            catchError((error: unknown) => {
+              this.loadError.set(
+                error instanceof HttpErrorResponse && error.status === 404
+                  ? 'No se encontró este artículo.'
+                  : 'No se pudo cargar el artículo solicitado.',
+              );
               return EMPTY;
             }),
             finalize(() => this.loading.set(false)),

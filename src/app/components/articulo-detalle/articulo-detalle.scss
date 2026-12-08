@@ -4,17 +4,6 @@
   background: var(--sl-bg-page);
 }
 
-.detalle__estado {
-  margin: 0;
-  padding: 48px 16px 12px;
-  color: var(--sl-text-muted);
-  text-align: center;
-}
-
-.detalle__estado--error {
-  color: #b3261e;
-}
-
 .detalle__volver-explorar {
   display: block;
   width: fit-content;
@@ -91,4 +80,20 @@
   .detalle__info {
     position: static;
   }
+}
+:host {
+  display: block;
+}
+
+.detalle-estado {
+  display: grid;
+  min-height: 45vh;
+  place-items: center;
+  padding: 32px;
+  color: var(--sl-text-muted);
+  text-align: center;
+}
+
+.detalle-estado--error {
+  color: #b3261e;
 }

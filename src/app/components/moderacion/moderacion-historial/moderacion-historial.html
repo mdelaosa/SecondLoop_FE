@@ -1,0 +1,102 @@
+<section class="history-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Centro de seguridad</p>
+      <h1>Historial de moderación</h1>
+      <p class="subtitle">Acciones realizadas por el equipo sobre los reportes recibidos.</p>
+    </div>
+    <span class="history-count">{{ activity().length }} acciones</span>
+  </header>
+
+  @if (actionError(); as error) {
+    <p class="history-message history-message--error" role="alert">{{ error }}</p>
+  }
+  @if (actionSuccess(); as message) {
+    <p class="history-message history-message--success" role="status">{{ message }}</p>
+  }
+
+  <section class="history-card" aria-label="Actividad de moderación">
+    <header class="history-card-header">
+      <div>
+        <h2>Actividad del equipo</h2>
+        <p>Decisiones registradas sobre artículos y reportes.</p>
+      </div>
+    </header>
+
+    @if (loadError(); as error) {
+      <p class="empty-history" role="alert">{{ error }}</p>
+    } @else if (loading()) {
+      <p class="empty-history" role="status">Cargando historial…</p>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Acción</th>
+              <th>Artículo y reporte</th>
+              <th>Moderador</th>
+              <th>Fecha</th>
+              <th aria-label="Opciones"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of activity(); track item.moderation.id) {
+              <tr>
+                <td data-label="Acción">
+                  <span class="action">
+                    <span class="action-icon" [class.removed]="isRemovalAction(item.moderation.accion)">
+                      @if (isRemovalAction(item.moderation.accion)) {
+                        <img src="/assets/moderacion/articulo-retirado.svg" alt="">
+                      } @else {
+                        <img src="/assets/moderacion/articulo-reactivado.svg" alt="">
+                      }
+                    </span>
+                    {{ actionLabel(item.moderation.accion) }}
+                  </span>
+                </td>
+                <td data-label="Artículo y reporte">
+                  <strong>{{ targetLabel(item.report) }}</strong>
+                  <small>REP-{{ item.report.id }} · {{ item.report.motivo }}</small>
+                </td>
+                <td data-label="Moderador">{{ moderatorLabel(item.moderation) }}</td>
+                <td data-label="Fecha">{{ formatDate(item.moderation.creado_en) }}</td>
+                <td class="history-actions">
+                  <div class="history-menu-anchor">
+                    <button
+                      type="button"
+                      class="history-more-button"
+                      [attr.aria-label]="'Opciones para REP-' + item.report.id"
+                      [attr.aria-expanded]="openActionMenuId() === item.moderation.id"
+                      [disabled]="!canUndo(item) || undoingModerationId() !== null"
+                      (click)="toggleActionMenu(item.moderation.id)"
+                    >
+                      <img src="/assets/moderacion/mas-opciones.svg" alt="">
+                    </button>
+                    @if (openActionMenuId() === item.moderation.id) {
+                      <div class="undo-menu" role="menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          [disabled]="undoingModerationId() === item.moderation.id"
+                          (click)="undoActivity(item)"
+                        >
+                          {{ undoingModerationId() === item.moderation.id ? 'Reabriendo…' : 'Deshacer' }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-history">
+                  Todavía no hay acciones en el historial.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>

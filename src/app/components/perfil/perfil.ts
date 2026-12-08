@@ -3,6 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, map, switchMap } from 'rxjs';
 import { ETIQUETA_ESTADO_ARTICULO, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
+import { TipoReporte } from '../../models/moderacion';
+import { ReportDialog, UsuarioReporteTarget } from '../report-dialog/report-dialog';
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
 
@@ -23,7 +25,7 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 
 @Component({
   selector: 'app-perfil',
-  imports: [RouterLink],
+  imports: [RouterLink, ReportDialog],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
@@ -35,6 +37,9 @@ export class Perfil {
   readonly esPropio = this.route.snapshot.data['propio'] === true;
 
   readonly pestana = signal<Pestana>('armario');
+  readonly reportDialogOpen = signal(false);
+  readonly reportSuccess = signal(false);
+  readonly reportSuccessMessage = signal('');
 
   private readonly datos = toSignal(
     this.esPropio
@@ -70,6 +75,21 @@ export class Perfil {
   private readonly puntuaciones = computed(() => this.valoraciones().map((v) => Number(v.puntuacion)));
 
   readonly numValoraciones = computed(() => this.puntuaciones().length);
+
+  // feature/reportes has no public GET /usuarios/:id; do not show mock profile data as real.
+  readonly reportUserTarget = computed<UsuarioReporteTarget | null>(() => {
+    const user = this.usuario();
+    if (!user) {
+      return null;
+    }
+    return {
+      id: user.id,
+      username: null,
+      foto: null,
+      valoracion: null,
+      numValoraciones: 0,
+    };
+  });
 
   /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
   readonly media = computed(() => {
@@ -123,6 +143,24 @@ export class Perfil {
   estrellas(puntuacion: number | string): string {
     const n = Math.round(Number(puntuacion));
     return '★'.repeat(n) + '☆'.repeat(5 - n);
+  }
+
+  protected openUserReport(): void {
+    if (this.esPropio || !this.reportUserTarget()) {
+      return;
+    }
+    this.reportSuccess.set(false);
+    this.reportDialogOpen.set(true);
+  }
+
+  protected onReportSubmitted(type: TipoReporte): void {
+    this.reportDialogOpen.set(false);
+    this.reportSuccessMessage.set(
+      type === 'usuario'
+        ? 'Tu reporte del usuario se ha enviado correctamente.'
+        : 'Tu reporte del artículo se ha enviado correctamente.',
+    );
+    this.reportSuccess.set(true);
   }
 
   private cargar(usuario: Usuario, articulos$: ReturnType<PerfilService['getMisArticulos']>) {
