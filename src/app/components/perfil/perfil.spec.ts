@@ -1,7 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { ReportesApiService } from '../../services/reportes-api.service';
 import { Perfil } from './perfil';
+
+const moderationApi = {
+  createReport: vi.fn().mockResolvedValue(undefined),
+};
 
 function crear(propio: boolean) {
   TestBed.configureTestingModule({
@@ -15,11 +21,16 @@ function crear(propio: boolean) {
           paramMap: of(convertToParamMap({ id: '2' })),
         },
       },
+      { provide: ReportesApiService, useValue: moderationApi },
     ],
   });
   const fixture = TestBed.createComponent(Perfil);
   fixture.detectChanges();
-  return { component: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
+  return {
+    component: fixture.componentInstance,
+    el: fixture.nativeElement as HTMLElement,
+    fixture,
+  };
 }
 
 describe('Perfil', () => {
@@ -55,5 +66,26 @@ describe('Perfil', () => {
     const card = el.querySelector<HTMLAnchorElement>('.card')!;
     expect(card.getAttribute('href')).toBe('/articulo/1');
     expect(card.querySelector('.card__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
+  });
+
+  it('abre el reporte de usuario desde el perfil y envía solo el ID del usuario', async () => {
+    moderationApi.createReport.mockClear();
+    const { el, fixture } = crear(false);
+
+    el.querySelector<HTMLButtonElement>('.btn-outline')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    el.querySelector<HTMLFormElement>('.report-dialog form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+
+    expect(moderationApi.createReport).toHaveBeenCalledWith({
+      articulo_id: null,
+      usuario_reportado_id: 2,
+      motivo: 'Comportamiento inapropiado',
+      detalle: null,
+    });
+    expect(el.querySelector('.report-success')?.textContent).toContain('reporte del usuario');
   });
 });

@@ -1,0 +1,143 @@
+<div class="report-backdrop" (click)="requestClose()">
+  <section
+    class="report-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="report-dialog-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="report-dialog__header">
+      <div class="report-dialog__eyebrow">
+        <img src="/assets/moderacion/flag-reporte.svg" alt="" />
+        <span>Centro de seguridad</span>
+      </div>
+      <h2 id="report-dialog-title">Enviar un reporte</h2>
+      <p>Cuéntanos qué ocurre para que podamos revisarlo.</p>
+      <button
+        type="button"
+        class="report-dialog__close"
+        aria-label="Cerrar formulario"
+        [disabled]="sending()"
+        (click)="requestClose()"
+      >
+        ×
+      </button>
+    </header>
+
+    <div class="report-dialog__tabs" aria-label="Tipo de reporte">
+      <button
+        type="button"
+        [class.active]="activeType() === 'articulo'"
+        [attr.aria-pressed]="activeType() === 'articulo'"
+        [disabled]="!articulo() || sending()"
+        (click)="selectType('articulo')"
+      >
+        Reportar artículo
+      </button>
+      <button
+        type="button"
+        [class.active]="activeType() === 'usuario'"
+        [attr.aria-pressed]="activeType() === 'usuario'"
+        [disabled]="sending()"
+        (click)="selectType('usuario')"
+      >
+        Reportar usuario
+      </button>
+    </div>
+
+    <div class="report-target">
+      @if (activeType() === 'articulo' && articulo(); as target) {
+        @if (target.imagen) {
+          <img class="article-avatar" [src]="target.imagen" [alt]="target.titulo" />
+        } @else {
+          <span class="article-avatar article-avatar--empty" aria-hidden="true"></span>
+        }
+        <div class="report-target__copy">
+          <span>Artículo</span>
+          <strong>{{ target.titulo }}</strong>
+          <small>{{ target.precio }} · {{ target.conservacion }}</small>
+        </div>
+      } @else {
+        @if (usuario().foto) {
+          <img class="user-avatar" [src]="usuario().foto!" [alt]="usuario().username" />
+        } @else {
+          <span class="user-avatar user-avatar--initials" aria-hidden="true">{{ userInitials() }}</span>
+        }
+        <div class="report-target__copy">
+          <span>Usuario</span>
+          <strong>{{ userLabel() }}</strong>
+          @if (userRating(); as rating) {
+            <small>{{ rating }}</small>
+          }
+        </div>
+      }
+      <span class="report-target__confidential">
+        <img src="/assets/articulo-detalle/icon-shield.svg" alt="" />
+        Confidencial
+      </span>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <fieldset class="report-reasons">
+        <legend>¿Cuál es el motivo? <span>Obligatorio</span></legend>
+        <div class="report-reasons__grid">
+          @for (motivo of motivos(); track motivo) {
+            <label class="report-reason">
+              <input type="radio" formControlName="motivo" [value]="motivo" />
+              <span>{{ motivo }}</span>
+              <span class="report-reason__radio" aria-hidden="true"></span>
+            </label>
+          }
+        </div>
+        @if (form.controls.motivo.touched && form.controls.motivo.invalid) {
+          <p class="report-validation" role="alert">Selecciona un motivo para continuar.</p>
+        }
+      </fieldset>
+
+      <label class="report-details">
+        <span>Añade más información <small>Opcional</small></span>
+        <textarea
+          formControlName="detalle"
+          maxlength="500"
+          [placeholder]="activeType() === 'articulo'
+            ? 'Describe qué has observado en este artículo...'
+            : 'Describe qué ha ocurrido con este usuario...'"
+        ></textarea>
+        <small class="report-details__count">
+          {{ form.controls.detalle.value?.length ?? 0 }}/500
+        </small>
+      </label>
+      @if (detailExceedsBackendLimit()) {
+        <p class="report-warning" role="status">
+          El diseño admite hasta 500 caracteres, pero el servidor actual solo permite 255.
+        </p>
+      }
+
+      <div class="report-confidentiality">
+        <img src="/assets/articulo-detalle/icon-shield.svg" alt="" />
+        <div>
+          <strong>Tu reporte es confidencial</strong>
+          <p>La otra persona no sabrá quién lo ha enviado. El equipo podrá revisar el reporte.</p>
+        </div>
+      </div>
+
+      @if (errorMessage(); as error) {
+        <p class="report-validation" role="alert">{{ error }}</p>
+      }
+
+      <footer class="report-dialog__footer">
+        <button type="button" class="report-cancel" [disabled]="sending()" (click)="requestClose()">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="report-submit"
+          [disabled]="form.invalid || sending() || detailExceedsBackendLimit()"
+        >
+          {{ sending() ? 'Enviando…' : 'Enviar reporte' }}
+          <span aria-hidden="true">➤</span>
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

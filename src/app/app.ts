@@ -1,8 +1,10 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { Footer } from './components/footer/footer';
 import { Navbar } from './components/navbar/navbar';
-import { AuthService } from './services/auth.service';
+import { AuthSessionService } from './services/auth-session.service';
 import { SocketService } from './services/socket.service';
 
 @Component({
@@ -11,23 +13,31 @@ import { SocketService } from './services/socket.service';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App implements OnInit {
-  private readonly auth = inject(AuthService);
-  private readonly socket = inject(SocketService);
+export class App {
   private readonly router = inject(Router);
+  private readonly session = inject(AuthSessionService);
+  private readonly socket = inject(SocketService);
+  readonly isModerationRoute = signal(this.router.url.startsWith('/moderacion'));
+  readonly userRole = this.session.role;
 
-  readonly userRole = this.auth.rol;
+  constructor() {
+    void this.session.resolveRole().catch((error: unknown) => {
+      console.error('No se pudo restaurar la sesión del usuario.', error);
+    });
 
-  ngOnInit(): void {
-    // Al recargar la página el rol no está en el token: se recupera de la sesión guardada.
-    void this.auth.cargarPerfil();
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        this.isModerationRoute.set(event.urlAfterRedirects.startsWith('/moderacion'));
+      });
   }
 
   cerrarSesion(): void {
-    // El socket se abrió con el token de este usuario: si sobrevive al cierre, el siguiente
-    // usuario hereda su handshake y sus salas.
     this.socket.desconectar();
-    this.auth.logout();
-    this.router.navigate(['/']);
+    this.session.logout();
+    void this.router.navigateByUrl('/');
   }
 }

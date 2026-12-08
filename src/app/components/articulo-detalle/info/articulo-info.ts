@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Articulo } from '../../../models/articulo';
 import {
@@ -7,6 +7,12 @@ import {
   ETIQUETA_GENERO,
   ETIQUETA_TALLA,
 } from '../../../models/enums';
+import { TipoReporte } from '../../../models/moderacion';
+import {
+  ArticuloReporteTarget,
+  ReportDialog,
+  UsuarioReporteTarget,
+} from '../../report-dialog/report-dialog';
 
 const formatoPrecio = new Intl.NumberFormat('es-ES', {
   style: 'currency',
@@ -21,13 +27,16 @@ const formatoValoracion = new Intl.NumberFormat('es-ES', {
 });
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, ReportDialog],
   selector: 'app-articulo-info',
   styleUrl: './articulo-info.scss',
   templateUrl: './articulo-info.html',
 })
 export class ArticuloInfo {
   readonly articulo = input.required<Articulo>();
+  protected readonly reportDialogOpen = signal(false);
+  protected readonly reportSuccess = signal(false);
+  protected readonly reportSuccessMessage = signal('');
 
   // Number(): el back puede mandar el DECIMAL como texto ("38.00").
   protected readonly precio = computed(() => formatoPrecio.format(Number(this.articulo().precio)));
@@ -54,4 +63,48 @@ export class ArticuloInfo {
     const media = this.articulo().vendedor_valoracion_media;
     return media == null ? null : formatoValoracion.format(media);
   });
+
+  protected readonly reportArticleTarget = computed<ArticuloReporteTarget>(() => {
+    const articulo = this.articulo();
+    return {
+      id: articulo.id,
+      titulo: articulo.titulo,
+      imagen: articulo.fotos[0]?.imagen ?? null,
+      precio: this.precio(),
+      conservacion: this.conservacion(),
+    };
+  });
+
+  protected readonly reportUserTarget = computed<UsuarioReporteTarget>(() => {
+    const articulo = this.articulo();
+    return {
+      id: articulo.vendedor_id,
+      username: articulo.vendedor_username,
+      foto: articulo.vendedor_foto,
+      valoracion: articulo.vendedor_valoracion_media ?? null,
+      numValoraciones: articulo.vendedor_num_valoraciones ?? 0,
+    };
+  });
+
+  protected openReportDialog(): void {
+    if (this.articulo().estado !== 'PUBLICADO') {
+      return;
+    }
+    this.reportSuccess.set(false);
+    this.reportDialogOpen.set(true);
+  }
+
+  protected closeReportDialog(): void {
+    this.reportDialogOpen.set(false);
+  }
+
+  protected onReportSubmitted(type: TipoReporte): void {
+    this.reportDialogOpen.set(false);
+    this.reportSuccessMessage.set(
+      type === 'articulo'
+        ? 'Tu reporte del artículo se ha enviado correctamente.'
+        : 'Tu reporte del usuario se ha enviado correctamente.',
+    );
+    this.reportSuccess.set(true);
+  }
 }
