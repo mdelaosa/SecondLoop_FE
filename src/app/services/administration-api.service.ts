@@ -35,6 +35,14 @@ export class AdministrationApiService {
     return this.http.post<AdministrationCategory>(`${API_BASE_URL}/categorias`, { nombre });
   }
 
+  updateCategory(id: number, nombre: string): Observable<AdministrationCategory> {
+    return this.http.put<AdministrationCategory>(`${API_BASE_URL}/categorias/${id}`, { nombre });
+  }
+
+  deleteCategory(id: number): Observable<AdministrationCategory> {
+    return this.http.delete<AdministrationCategory>(`${API_BASE_URL}/categorias/${id}`);
+  }
+
   getPublishedArticles(): Observable<PublishedArticleCategory[]> {
     return this.http.get<PublishedArticleCategory[]>(`${API_BASE_URL}/articulos`);
   }

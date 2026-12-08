@@ -202,27 +202,79 @@
   line-height: 18px;
 }
 
-.category-card > button {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+.category-card .category-confirm {
+  margin-top: 12px;
+  color: #8a1c14;
+  font-weight: 600;
 }
 
-.category-card > button img {
-  display: block;
+.category-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
 }
 
-.category-card > button:disabled {
+.category-action {
+  padding: 6px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--sl-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.category-action:hover:not(:disabled) {
+  background: #fff;
+}
+
+.category-action:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.category-action--primary {
+  border-color: var(--sl-primary);
+  background: var(--sl-primary);
+  color: #fff;
+}
+
+.category-action--primary:hover:not(:disabled) {
+  background: var(--sl-primary-hover);
+}
+
+.category-action--danger {
+  border-color: rgba(179, 38, 30, 0.35);
+  color: #8a1c14;
+}
+
+.category-edit-form {
+  display: flex;
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+.category-edit-label {
+  color: var(--sl-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.category-edit-form input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--sl-border);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
 }
 
 @media (max-width: 780px) {
