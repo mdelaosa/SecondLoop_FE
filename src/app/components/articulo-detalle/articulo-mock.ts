@@ -22,6 +22,7 @@ export const ARTICULO_MOCK: Articulo = {
   vendedor_username: 'marta.c',
   vendedor_foto: null,
   localizacion: 'Madrid',
+  codigo_postal: '28001',
   fotos: [
     { id: 1, imagen: 'assets/articulo-detalle/chaqueta-1.jpg' },
     { id: 2, imagen: 'assets/articulo-detalle/chaqueta-2.jpg' },

@@ -1,3 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -11,6 +16,7 @@ import { ARTICULO_MOCK } from './articulo-mock';
 describe('ArticuloDetalle', () => {
   let fixture: ComponentFixture<ArticuloDetalle>;
   let el: HTMLElement;
+  let httpMock: HttpTestingController;
   const articulosApi = {
     obtenerPorId: vi.fn().mockReturnValue(of(ARTICULO_MOCK)),
   };
@@ -25,6 +31,8 @@ describe('ArticuloDetalle', () => {
       imports: [ArticuloDetalle],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -37,12 +45,23 @@ describe('ArticuloDetalle', () => {
       ],
     }).compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ArticuloDetalle);
     el = fixture.nativeElement;
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    const geocodificacion = httpMock.expectOne(
+      (req) =>
+        req.url === 'https://nominatim.openstreetmap.org/search' &&
+        req.params.get('postalcode') === ARTICULO_MOCK.codigo_postal,
+    );
+    geocodificacion.flush([{ lat: '40.4168', lon: '-3.7038' }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
   });
+
+  afterEach(() => httpMock.verify());
 
   it('carga el artículo de la URL desde la API y conserva los DECIMAL como texto', () => {
     expect(articulosApi.obtenerPorId).toHaveBeenCalledWith(1);
