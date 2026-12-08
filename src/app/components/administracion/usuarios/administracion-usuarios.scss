@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+.users-unavailable {
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid var(--sl-border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.users-unavailable h2 {
+  margin: 0;
+  color: var(--sl-text);
+  font-size: 19px;
+}
+
+.users-unavailable p {
+  margin: 8px 0 0;
+  color: var(--sl-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

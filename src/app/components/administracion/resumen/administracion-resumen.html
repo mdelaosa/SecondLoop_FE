@@ -1,0 +1,35 @@
+<section class="summary-page">
+  <app-administration-page-header
+    title="Buenos días, Álex"
+    description="Esto es lo que está pasando hoy en SecondLoop."
+  />
+
+  @if (loading()) {
+    <p class="statistics-state" role="status">Cargando estadísticas...</p>
+  } @else if (error()) {
+    <p class="statistics-state statistics-state--error" role="alert">{{ error() }}</p>
+  } @else {
+    <div class="metrics-grid">
+      @for (metric of metrics(); track metric.label) {
+        <article class="metric-card">
+          <div class="metric-copy">
+            <p>{{ metric.label }}</p>
+            <strong>{{ metric.value }}</strong>
+            <small>{{ metric.note }}</small>
+          </div>
+          <span [class]="'metric-icon metric-icon--' + metric.tone">
+            <img [src]="metric.icon" alt="" />
+          </span>
+        </article>
+      }
+    </div>
+
+    <section class="statistics-note" aria-labelledby="statistics-note-title">
+      <h2 id="statistics-note-title">Totales generales</h2>
+      <p>
+        El backend proporciona estos totales, pero todavía no expone series mensuales ni métricas de
+        salud de la comunidad.
+      </p>
+    </section>
+  }
+</section>

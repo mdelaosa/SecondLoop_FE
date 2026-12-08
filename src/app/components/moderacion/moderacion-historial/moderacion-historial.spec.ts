@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { ModeracionApi, ReporteApi, ReportesApiService } from '../../../services/reportes-api.service';
+import {
+  ModeracionApi,
+  ReporteApi,
+  ReportesApiService,
+} from '../../../services/reportes-api.service';
 import { ModeracionHistorial } from './moderacion-historial';
 
 const reviewedReport: ReporteApi = {
@@ -27,6 +31,14 @@ const resolution: ModeracionApi = {
   moderador_id: 2,
 };
 
+const earlierResolution: ModeracionApi = {
+  ...resolution,
+  id: 13,
+  accion: 'CIERRE_SIN_INFRACCION',
+  creado_en: '2026-12-04T09:00:00.000Z',
+  moderador_id: 7,
+};
+
 const reopening: ModeracionApi = {
   ...resolution,
   id: 15,
@@ -50,8 +62,8 @@ describe('ModeracionHistorial', () => {
       .mockResolvedValueOnce([reviewedReport])
       .mockResolvedValueOnce([{ ...reviewedReport, estado: 'EN_REVISION' }]);
     reportesApi.getModerationHistory
-      .mockResolvedValueOnce([resolution])
-      .mockResolvedValueOnce([resolution, reopening]);
+      .mockResolvedValueOnce([earlierResolution, resolution])
+      .mockResolvedValueOnce([earlierResolution, resolution, reopening]);
     reportesApi.moderateReport.mockResolvedValue(undefined);
 
     await TestBed.configureTestingModule({
@@ -67,15 +79,18 @@ describe('ModeracionHistorial', () => {
     });
   });
 
-  it('reabre el reporte al deshacer su última resolución y conserva la actividad anterior', async () => {
+  it('reabre un reporte desde una actividad pasada y conserva el historial', async () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(reportesApi.getAllReports).toHaveBeenCalled();
     expect(element.textContent).toContain('Chaqueta');
     const optionsButton = element.querySelector<HTMLButtonElement>('.history-more-button');
+    const pastActionButton = element.querySelectorAll<HTMLButtonElement>('.history-more-button')[1];
     expect(optionsButton?.disabled).toBe(false);
-    optionsButton?.click();
+    expect(pastActionButton?.disabled).toBe(false);
+    pastActionButton?.click();
     fixture.detectChanges();
 
+    expect(element.textContent).toContain('Responsable #7');
     const undoButton = element.querySelector<HTMLButtonElement>('[role="menuitem"]');
     expect(undoButton).toBeDefined();
     undoButton?.click();
@@ -84,12 +99,16 @@ describe('ModeracionHistorial', () => {
       expect(element.textContent).toContain('Reporte reabierto');
     });
 
+    expect(element.textContent).toContain('No disponible: el reporte ya está en revisión.');
+    expect(element.textContent?.replace(/\s+/g, ' ')).toContain(
+      'esta acción no revierte la decisión de moderación anterior',
+    );
     expect(reportesApi.moderateReport).toHaveBeenCalledWith({
       accion: 'REABRIR_REPORTE',
       detalle: null,
       reporte_id: reviewedReport.id,
     });
-    expect(element.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(3);
     const optionButtons = element.querySelectorAll<HTMLButtonElement>('.history-more-button');
     expect([...optionButtons].every((button) => button.disabled)).toBe(true);
   });

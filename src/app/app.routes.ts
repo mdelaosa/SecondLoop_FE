@@ -11,6 +11,7 @@ import { ModeracionHistorial } from './components/moderacion/moderacion-historia
 import { moderatorGuard } from './guards/moderator.guard';
 import { Mensajes } from './components/mensajes/mensajes';
 import { authGuard } from './guards/auth.guard';
+import { administratorGuard } from './guards/administrator.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -19,6 +20,51 @@ export const routes: Routes = [
   { path: 'registro', component: Registro },
   { path: 'perfil', component: Perfil, data: { propio: true } },
   { path: 'usuarios/:id', component: Perfil, data: { propio: false } },
+  {
+    path: 'administracion',
+    canActivate: [administratorGuard],
+    loadComponent: () =>
+      import('./components/administracion/administracion/administracion').then(
+        (module) => module.Administracion,
+      ),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./components/administracion/resumen/administracion-resumen').then(
+            (module) => module.AdministracionResumen,
+          ),
+      },
+      {
+        path: 'usuarios',
+        loadComponent: () =>
+          import('./components/administracion/usuarios/administracion-usuarios').then(
+            (module) => module.AdministracionUsuarios,
+          ),
+      },
+      {
+        path: 'categorias',
+        loadComponent: () =>
+          import('./components/administracion/categorias/administracion-categorias').then(
+            (module) => module.AdministracionCategorias,
+          ),
+      },
+      {
+        path: 'reportes',
+        loadComponent: () =>
+          import('./components/moderacion/moderacion-reportes/moderacion-reportes').then(
+            (module) => module.ModeracionReportes,
+          ),
+      },
+      {
+        path: 'historial',
+        loadComponent: () =>
+          import('./components/moderacion/moderacion-historial/moderacion-historial').then(
+            (module) => module.ModeracionHistorial,
+          ),
+      },
+    ],
+  },
   {
     path: 'moderacion',
     component: ModeracionShell,

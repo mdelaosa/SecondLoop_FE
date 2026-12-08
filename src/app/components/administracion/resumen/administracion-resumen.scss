@@ -1,0 +1,141 @@
+:host {
+  display: block;
+}
+
+.summary-page {
+  width: 100%;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.metric-card {
+  position: relative;
+  display: flex;
+  min-height: 138px;
+  align-items: flex-start;
+  padding: 17px;
+  border: 1px solid var(--sl-border);
+  border-radius: 13px;
+  background: #fff;
+}
+
+.metric-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.metric-copy p {
+  margin: 0;
+  color: #878883;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.metric-copy strong {
+  margin-top: 12px;
+  color: var(--sl-text);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 31px;
+}
+
+.metric-copy small {
+  margin-top: 4px;
+  color: var(--sl-primary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.metric-icon {
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.metric-icon img {
+  display: block;
+}
+
+.metric-icon--mint {
+  background: #e3f1eb;
+}
+
+.metric-icon--sand {
+  background: #f5ead8;
+}
+
+.metric-icon--peach {
+  background: #fae5dc;
+}
+
+.metric-icon--gray {
+  background: #e8e9e6;
+}
+
+.statistics-state,
+.statistics-note {
+  margin: 28px 0 0;
+  padding: 20px;
+  border: 1px solid var(--sl-border);
+  border-radius: 13px;
+  background: #fff;
+}
+
+.statistics-state {
+  color: var(--sl-text-muted);
+  font-size: 14px;
+}
+
+.statistics-state--error {
+  color: #b7473d;
+}
+
+.statistics-note h2 {
+  margin: 0;
+  color: var(--sl-text);
+  font-size: 18px;
+}
+
+.statistics-note p {
+  margin: 8px 0 0;
+  color: var(--sl-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1050px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart {
+    gap: 5px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .bar-pair {
+    gap: 3px;
+  }
+
+  .chart-bar {
+    width: 11px;
+  }
+}

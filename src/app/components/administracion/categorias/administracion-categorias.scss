@@ -1,0 +1,255 @@
+:host {
+  display: block;
+}
+
+.categories-card {
+  margin-top: 28px;
+  overflow: hidden;
+  border: 1px solid var(--sl-border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.categories-state {
+  margin: 28px 0 0;
+  padding: 20px;
+  border: 1px solid var(--sl-border);
+  border-radius: 13px;
+  color: var(--sl-text-muted);
+  background: #fff;
+  font-size: 14px;
+}
+
+.categories-state--error {
+  color: #b7473d;
+}
+
+.categories-state--inline {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--sl-border);
+}
+
+.categories-card-heading {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sl-border);
+}
+
+.category-create-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--sl-border);
+}
+
+.category-create-form label {
+  grid-column: 1 / -1;
+  color: var(--sl-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.category-create-form input {
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--sl-border);
+  border-radius: 8px;
+  color: var(--sl-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.category-create-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-create-actions button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.category-cancel-button {
+  color: var(--sl-text);
+  background: #f0f1ee;
+}
+
+.category-submit-button {
+  color: #fff;
+  background: var(--sl-primary);
+}
+
+.category-create-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.category-create-message,
+.categories-support-note {
+  margin: 0;
+  padding: 12px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.category-create-message--error {
+  color: #b7473d;
+}
+
+.category-create-message--success {
+  color: var(--sl-primary);
+}
+
+.categories-support-note {
+  color: var(--sl-text-muted);
+  background: #fbfbf9;
+}
+
+.categories-card-heading h2 {
+  margin: 0;
+  color: var(--sl-text);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.categories-card-heading p {
+  margin: 3px 0 0;
+  color: #959690;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.new-category-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  color: #747570;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.new-category-button img {
+  display: block;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--sl-border);
+}
+
+.category-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 168px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.category-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.category-icon img {
+  display: block;
+}
+
+.category-card h3 {
+  margin: 20px 0 0;
+  color: var(--sl-text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.category-card p {
+  margin: 3px 0 0;
+  color: #777;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.category-card > button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.category-card > button img {
+  display: block;
+}
+
+.category-card > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 780px) {
+  .categories-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .categories-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .categories-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .category-create-form {
+    grid-template-columns: 1fr;
+  }
+
+  .category-create-actions {
+    flex-wrap: wrap;
+  }
+
+  .category-card {
+    min-height: 150px;
+  }
+}
