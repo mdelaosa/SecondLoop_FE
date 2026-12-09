@@ -9,6 +9,15 @@ export interface AdministrationStatistics {
   articulos_vendidos: number;
   usuarios_activos: number;
   reportes_gestionados: number;
+  porcentaje_contenido_seguro: number;
+  valoracion_media: number;
+  grafica_ultimos_6_meses: AdministrationMonthlyStatistic[];
+}
+
+export interface AdministrationMonthlyStatistic {
+  mes: string;
+  publicados: number;
+  vendidos: number;
 }
 
 export interface AdministrationCategory {

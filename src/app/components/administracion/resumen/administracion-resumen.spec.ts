@@ -33,6 +33,16 @@ describe('AdministracionResumen', () => {
         articulos_vendidos: 42,
         usuarios_activos: 88,
         reportes_gestionados: 13,
+        porcentaje_contenido_seguro: 96.5,
+        valoracion_media: 4.8,
+        grafica_ultimos_6_meses: [
+          { mes: 'Jul 2026', publicados: 2, vendidos: 1 },
+          { mes: 'Ago 2026', publicados: 3, vendidos: 0 },
+          { mes: 'Sep 2026', publicados: 1, vendidos: 2 },
+          { mes: 'Oct 2026', publicados: 4, vendidos: 1 },
+          { mes: 'Nov 2026', publicados: 2, vendidos: 1 },
+          { mes: 'Dic 2026', publicados: 6, vendidos: 4 },
+        ],
       }),
     );
 
@@ -55,8 +65,58 @@ describe('AdministracionResumen', () => {
     expect(element.querySelectorAll('.metric-card')).toHaveLength(4);
     expect(element.textContent).toContain('124');
     expect(element.textContent).toContain('88');
-    expect(element.textContent).toContain('Totales generales');
+    expect(element.textContent).toContain('Salud de la comunidad');
+    expect(element.textContent).toContain('Actividad de la plataforma');
+    expect(element.textContent).toContain('Artículos publicados y vendidos');
+    expect(element.textContent).toContain('Últimos 30 días');
+    expect(element.querySelectorAll('.chart-bar')).toHaveLength(12);
     expect(element.textContent).not.toContain('18.429');
+  });
+
+  it('uses the README sample for the chart while keeping API statistics active', () => {
+    api.getStatistics.mockReturnValue(
+      of({
+        articulos_publicados: 0,
+        articulos_vendidos: 0,
+        usuarios_activos: 0,
+        reportes_gestionados: 0,
+        porcentaje_contenido_seguro: 100,
+        valoracion_media: 0,
+        grafica_ultimos_6_meses: [{ mes: 'API month', publicados: 100, vendidos: 50 }],
+      }),
+    );
+    fixture = TestBed.createComponent(AdministracionResumen);
+    fixture.detectChanges();
+
+    const chartLabels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.chart-label'),
+      (label) => label.textContent?.trim(),
+    );
+    expect(chartLabels).toEqual([
+      'Jul 2026',
+      'Ago 2026',
+      'Sep 2026',
+      'Oct 2026',
+      'Nov 2026',
+      'Dic 2026',
+    ]);
+  });
+
+  it('filters the chart by the selected period', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const periodSelect = element.querySelector<HTMLSelectElement>('.chart-period')!;
+
+    periodSelect.value = '3';
+    periodSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(Array.from(element.querySelectorAll('.chart-label'), (label) => label.textContent?.trim()))
+      .toEqual(['Oct 2026', 'Nov 2026', 'Dic 2026']);
+
+    periodSelect.value = '1';
+    periodSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(Array.from(element.querySelectorAll('.chart-label'), (label) => label.textContent?.trim()))
+      .toEqual(['Dic 2026']);
   });
 
   it('shows an error when the statistics request fails', () => {
