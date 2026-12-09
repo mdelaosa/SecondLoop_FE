@@ -1,5 +1,5 @@
 <div class="app-shell">
-  @if (!isModerationRoute()) {
+  @if (!isManagementRoute()) {
     <header>
       <app-navbar [userRole]="userRole()" (cerrarSesion)="cerrarSesion()" />
     </header>
@@ -9,7 +9,7 @@
     <router-outlet />
   </div>
 
-  @if (!isModerationRoute()) {
+  @if (!isManagementRoute()) {
     <app-footer />
   }
 </div>

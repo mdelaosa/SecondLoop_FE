@@ -82,7 +82,7 @@ describe('Navbar', () => {
       expect(links).not.toContain('/mensajes');
       expect(links).not.toContain('/perfil');
       expect(links).not.toContain('/articulos/nuevo');
-      expect(links).toContain('/moderacion');
+      expect(links.includes('/moderacion')).toBe(role === 'MODERADOR');
       expect(links.includes('/administracion')).toBe(role === 'ADMINISTRADOR');
       roleFixture.destroy();
     }

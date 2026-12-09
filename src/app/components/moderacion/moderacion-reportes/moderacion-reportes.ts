@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Articulo } from '../../../models/articulo';
 import { ArticuloService } from '../../../services/articulo.service';
@@ -22,10 +22,13 @@ type ActividadReciente = { report: ReporteApi; moderation: ModeracionApi };
   styleUrl: './moderacion-reportes.scss',
 })
 export class ModeracionReportes {
+  private readonly route = inject(ActivatedRoute);
   private readonly reportesApi = inject(ReportesApiService);
   private readonly articuloService = inject(ArticuloService);
   private readonly session = inject(AuthSessionService);
+  private readonly destroyRef = inject(DestroyRef);
   private articleRequestId = 0;
+  private successToastTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly reports = signal<ReporteApi[]>([]);
   protected readonly selectedReportId = signal<number | null>(null);
@@ -43,15 +46,20 @@ export class ModeracionReportes {
   protected readonly activityLoading = signal(true);
   protected readonly activityError = signal<string | null>(null);
   protected readonly role = this.session.role;
+  protected readonly historyRoute =
+    this.route.parent?.routeConfig?.path === 'administracion'
+      ? '/administracion/historial'
+      : '/moderacion/historial';
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearSuccessToast());
+    void this.loadPendingReports();
+    void this.loadActivity();
+  }
 
   protected readonly filteredReports = () => this.reports();
   protected readonly selectedReport = () =>
     this.reports().find((report) => report.id === this.selectedReportId()) ?? null;
-
-  constructor() {
-    void this.loadPendingReports();
-    void this.loadActivity();
-  }
 
   protected async loadPendingReports(): Promise<void> {
     this.loading.set(true);
@@ -59,8 +67,9 @@ export class ModeracionReportes {
 
     try {
       const receivedReports = await this.reportesApi.getPendingReports();
-      const reports = [...new Map(receivedReports.map((report) => [report.id, report])).values()]
-        .sort((left, right) => right.id - left.id);
+      const reports = [
+        ...new Map(receivedReports.map((report) => [report.id, report])).values(),
+      ].sort((left, right) => right.id - left.id);
       this.reports.set(reports);
       const selectedReport =
         reports.find((report) => report.id === this.selectedReportId()) ?? reports[0] ?? null;
@@ -105,7 +114,6 @@ export class ModeracionReportes {
 
   protected selectReport(reportId: number): void {
     this.actionError.set(null);
-    this.actionSuccess.set(null);
     this.moderatorNote.set('');
     this.selectedReportId.set(reportId);
     void this.loadArticleDetails(this.reports().find((report) => report.id === reportId) ?? null);
@@ -169,13 +177,13 @@ export class ModeracionReportes {
 
   protected profileImage(report: ReporteApi): string | null {
     return report.tipo_reporte === 'Articulo'
-      ? this.articleDetail()?.vendedor_foto ?? null
+      ? (this.articleDetail()?.vendedor_foto ?? null)
       : report.url_foto;
   }
 
   protected profileId(report: ReporteApi): number | null {
     return report.tipo_reporte === 'Articulo'
-      ? this.articleDetail()?.vendedor_id ?? null
+      ? (this.articleDetail()?.vendedor_id ?? null)
       : report.usuario_reportado_id;
   }
 
@@ -213,17 +221,14 @@ export class ModeracionReportes {
     }
   }
 
-  protected async moderateReport(
-    report: ReporteApi,
-    accion: AccionModeracionApi,
-  ): Promise<void> {
+  protected async moderateReport(report: ReporteApi, accion: AccionModeracionApi): Promise<void> {
     if (this.moderatingReportId() !== null || !this.canModerate()) {
       return;
     }
 
     this.moderatingReportId.set(report.id);
     this.actionError.set(null);
-    this.actionSuccess.set(null);
+    this.clearSuccessToast();
 
     try {
       await this.reportesApi.moderateReport({
@@ -236,7 +241,7 @@ export class ModeracionReportes {
       this.selectedReportId.set(nextReport?.id ?? null);
       void this.loadArticleDetails(nextReport);
       this.moderatorNote.set('');
-      this.actionSuccess.set('La resolución se ha registrado correctamente.');
+      this.showSuccessToast('La resolución se ha registrado correctamente.');
       await this.loadActivity();
     } catch (error) {
       this.actionError.set(this.getErrorMessage(error));
@@ -280,6 +285,23 @@ export class ModeracionReportes {
     }
 
     return error instanceof Error ? error.message : 'No se pudo completar la operación.';
+  }
+
+  private showSuccessToast(message: string): void {
+    this.clearSuccessToast();
+    this.actionSuccess.set(message);
+    this.successToastTimer = setTimeout(() => {
+      this.actionSuccess.set(null);
+      this.successToastTimer = null;
+    }, 3000);
+  }
+
+  private clearSuccessToast(): void {
+    if (this.successToastTimer !== null) {
+      clearTimeout(this.successToastTimer);
+      this.successToastTimer = null;
+    }
+    this.actionSuccess.set(null);
   }
 
   private async loadArticleDetails(report: ReporteApi | null): Promise<void> {
