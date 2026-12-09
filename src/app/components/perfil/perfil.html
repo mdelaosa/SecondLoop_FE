@@ -98,8 +98,10 @@
 
       @if (pestana() === 'armario') {
         @if (esPropio) {
-          <!-- Misma ruta que "+ Vender" en la navbar; la página aún no existe -->
-          <a class="btn-primario" routerLink="/articulos/nuevo">+ Subir prenda</a>
+          <!-- Abre el mismo modal que "+ Vender" en la navbar -->
+          <button type="button" class="btn-primario" (click)="formularioArticulo.abrir()">
+            + Subir prenda
+          </button>
         }
 
         <div class="grid">

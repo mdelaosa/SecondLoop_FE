@@ -11,6 +11,7 @@ import { ReportDialog, UsuarioReporteTarget } from '../report-dialog/report-dial
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
 import { ValoracionesService } from '../../services/valoraciones.service';
+import { ArticuloFormModalService } from '../../services/articulo-form-modal.service';
 import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
 type Pestana = 'armario' | 'valoraciones';
@@ -38,6 +39,7 @@ export class Perfil {
   private readonly route = inject(ActivatedRoute);
   private readonly perfilService = inject(PerfilService);
   private readonly valoracionesService = inject(ValoracionesService);
+  protected readonly formularioArticulo = inject(ArticuloFormModalService);
 
   /** true en /perfil, false en /usuarios/:id (definido en app.routes.ts). */
   readonly esPropio = this.route.snapshot.data['propio'] === true;

@@ -10,7 +10,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
   ACCIONES_POR_ESTADO,
@@ -19,11 +18,13 @@ import {
   CONFIRMACION_ACCION,
   ESTADO_DESTINO,
   ETIQUETAS_ACCION,
-  rutaEdicion,
+  puedeEditar,
 } from '../../models/acciones-articulo';
 import { Articulo } from '../../models/articulo';
 import { EstadoArticulo } from '../../models/enums';
+import { ArticulosApiService } from '../../services/articulos-api.service';
 import { ArticulosService } from '../../services/articulos.service';
+import { ArticuloForm } from '../articulo-form/articulo-form';
 import { ModalConfirmacion } from '../modal-confirmacion/modal-confirmacion';
 
 /** Lo mínimo que necesita el menú: vale para el detalle y para las tarjetas del perfil. */
@@ -40,7 +41,7 @@ export interface ArticuloConEstado {
  */
 @Component({
   selector: 'app-acciones-articulo',
-  imports: [ModalConfirmacion],
+  imports: [ModalConfirmacion, ArticuloForm],
   templateUrl: './acciones-articulo.html',
   styleUrl: './acciones-articulo.scss',
   host: {
@@ -50,7 +51,7 @@ export interface ArticuloConEstado {
 })
 export class AccionesArticulo {
   private readonly articulosService = inject(ArticulosService);
-  private readonly router = inject(Router);
+  private readonly articulosApi = inject(ArticulosApiService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -68,6 +69,8 @@ export class AccionesArticulo {
   protected readonly error = signal<string | null>(null);
   /** Acción a la espera de que el usuario la confirme en el modal. */
   protected readonly pendiente = signal<AccionArticulo | null>(null);
+  /** Artículo completo cargado para el modal de edición. */
+  protected readonly enEdicion = signal<Articulo | null>(null);
 
   protected readonly confirmacion = computed(() => {
     const accion = this.pendiente();
@@ -115,17 +118,15 @@ export class AccionesArticulo {
   private ejecutar(accion: AccionArticulo): void {
     const id = this.articulo().id;
 
-    if (accion === 'EDITAR') {
-      // TODO: la ruta de edición aún no existe; mientras tanto la navegación falla y se avisa.
-      this.router
-        .navigate(rutaEdicion(id))
-        .catch(() => this.error.set('La edición de artículos todavía no está disponible.'));
-      return;
-    }
-
     if (this.enCurso()) {
       return;
     }
+
+    if (accion === 'EDITAR') {
+      this.abrirEdicion(id);
+      return;
+    }
+
     this.enCurso.set(true);
 
     if (accion === 'ELIMINAR') {
@@ -152,6 +153,34 @@ export class AccionesArticulo {
         next: (articulo) => this.articuloActualizado.emit(articulo),
         error: (error) => this.mostrarError(error),
       });
+  }
+
+  /** La tarjeta solo trae un resumen: el modal necesita el artículo completo. */
+  private abrirEdicion(id: number): void {
+    // EN_REVISION, RETIRADO y VENDIDO no ofrecen "Editar", pero se comprueba igualmente.
+    if (!puedeEditar(this.articulo().estado)) {
+      this.error.set('Este artículo no se puede editar en su estado actual.');
+      return;
+    }
+    this.enCurso.set(true);
+    this.articulosApi
+      .obtenerPorId(id)
+      .pipe(
+        finalize(() => this.enCurso.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (articulo) =>
+          puedeEditar(articulo.estado)
+            ? this.enEdicion.set(articulo)
+            : this.error.set('Este artículo no se puede editar en su estado actual.'),
+        error: (error) => this.mostrarError(error),
+      });
+  }
+
+  protected edicionGuardada(articulo: Articulo): void {
+    this.enEdicion.set(null);
+    this.articuloActualizado.emit(articulo);
   }
 
   private mostrarError(error: unknown): void {

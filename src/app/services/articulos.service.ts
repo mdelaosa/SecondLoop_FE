@@ -23,6 +23,19 @@ export class ArticulosService {
     return this.http.patch<Articulo>(`${this.baseUrl}/${id}/estado`, { estado });
   }
 
+  /**
+   * POST /api/articulos (multipart/form-data, el back usa Multer).
+   * No se fija Content-Type: el navegador pone el boundary del FormData.
+   */
+  crear(datos: FormData): Observable<Articulo> {
+    return this.http.post<Articulo>(this.baseUrl, datos);
+  }
+
+  /** PUT /api/articulos/:id (multipart/form-data). */
+  editar(id: number, datos: FormData): Observable<Articulo> {
+    return this.http.put<Articulo>(`${this.baseUrl}/${id}`, datos);
+  }
+
   /** DELETE /api/articulos/:id → 200/204. 409 si el artículo tiene reportes. */
   eliminar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
