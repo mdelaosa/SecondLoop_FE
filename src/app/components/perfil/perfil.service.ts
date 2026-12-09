@@ -11,7 +11,7 @@ interface RespuestaPerfil<T> {
 
 interface RespuestaArticulosUsuario {
   message: string;
-  articulos: (Omit<ArticuloPerfil, 'fotos'> & { fotos?: ArticuloPerfil['fotos'] })[];
+  articulos: ArticuloPerfil[];
 }
 
 /**
@@ -45,20 +45,13 @@ export class PerfilService {
   }
 
   /**
-   * GET /api/usuarios/:id/articulos → { message, articulos }. Ruta pública; 404 si el
+   * GET /api/usuarios/:id/articulos → { message, articulos }. Ruta pública: solo
+   * PUBLICADO, con categoría y fotos, del más reciente al más antiguo. 404 si el
    * usuario no existe.
-   * PENDIENTE EN EL BACK: devuelve todos los estados (incluidos borradores) y sin fotos ni
-   * categoría. Aquí se filtra a PUBLICADO y las fotos se dejan vacías si no vienen.
    */
   getArticulosPublicados(usuarioId: number): Observable<ArticuloPerfil[]> {
     return this.http
       .get<RespuestaArticulosUsuario>(`${API_BASE_URL}/usuarios/${usuarioId}/articulos`)
-      .pipe(
-        map(({ articulos }) =>
-          articulos
-            .filter((a) => a.estado === 'PUBLICADO')
-            .map((a) => ({ ...a, fotos: a.fotos ?? [] })),
-        ),
-      );
+      .pipe(map(({ articulos }) => articulos));
   }
 }

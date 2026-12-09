@@ -45,7 +45,6 @@ export interface ArticuloPerfil {
   marca: string | null;
   estado_conservacion: EstadoConservacion;
   estado: EstadoArticulo;
-  /** No viene en GET /api/usuarios/:id/articulos. */
-  categoria_nombre?: string;
+  categoria_nombre: string;
   fotos: FotoArticulo[];
 }

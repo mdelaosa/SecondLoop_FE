@@ -45,9 +45,9 @@ function articulos(): ArticuloPerfil[] {
   ];
 }
 
-/** Forma de GET /usuarios/:id/articulos: todos los estados y sin fotos ni categoría. */
-function articulosDeUsuario() {
-  return articulos().map(({ fotos, categoria_nombre, ...a }) => a);
+/** Forma de GET /usuarios/:id/articulos: el back ya filtra a PUBLICADO. */
+function articulosDeUsuario(): ArticuloPerfil[] {
+  return articulos().filter((a) => a.estado === 'PUBLICADO');
 }
 
 /** Responde a las peticiones de perfil y artículos según el tipo de perfil. */
@@ -130,7 +130,7 @@ describe('Perfil', () => {
     const { component, el } = crear(false);
     expect(component.esPropio).toBe(false);
     expect(component.articulos().map((a) => a.id)).toEqual([1]);
-    expect(el.querySelector('.card__sin-foto')).not.toBeNull();
+    expect(el.querySelector<HTMLImageElement>('.card__foto img')?.src).toContain('blazer-lino.jpg');
     expect(el.querySelectorAll('.badge').length).toBe(0);
     expect(el.textContent).not.toContain('@');
     expect(el.textContent).not.toContain('Editar perfil');
