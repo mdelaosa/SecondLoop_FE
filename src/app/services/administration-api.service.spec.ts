@@ -2,7 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from './api-url';
-import { AdministrationApiService } from './administration-api.service';
+import {
+  AdministrationApiService,
+  AdministrationUser,
+} from './administration-api.service';
 
 describe('AdministrationApiService', () => {
   let service: AdministrationApiService;
@@ -54,5 +57,41 @@ describe('AdministrationApiService', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ nombre: 'Vintage' });
     request.flush({ id: 10, nombre: 'Vintage' });
+  });
+
+  it('unwraps the users list from the administrator response', () => {
+    let users: AdministrationUser[] | undefined;
+    service.getUsers().subscribe((response) => (users = response));
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/usuarios`);
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      message: 'Usuarios obtenidos correctamente',
+      usuarios: [
+        {
+          id: 5,
+          nombre: 'Usuario',
+          apellidos: 'Ejemplo',
+          username: 'usuarioejemplo',
+          email: 'usuario@example.com',
+          rol: 'USUARIO',
+          esta_activo: 1,
+          creado_en: '2026-11-20T10:15:00.000Z',
+        },
+      ],
+    });
+
+    expect(users).toEqual([
+      {
+        id: 5,
+        nombre: 'Usuario',
+        apellidos: 'Ejemplo',
+        username: 'usuarioejemplo',
+        email: 'usuario@example.com',
+        rol: 'USUARIO',
+        esta_activo: 1,
+        creado_en: '2026-11-20T10:15:00.000Z',
+      },
+    ]);
   });
 });

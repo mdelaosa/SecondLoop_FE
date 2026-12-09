@@ -36,6 +36,11 @@ export interface AdministrationUser {
   creado_en: string;
 }
 
+export interface AdministrationUsersResponse {
+  message: string;
+  usuarios: AdministrationUser[];
+}
+
 export interface PublishedArticleCategory {
   categoria_id: number;
 }
@@ -66,8 +71,8 @@ export class AdministrationApiService {
 
   getUsers(): Observable<AdministrationUser[]> {
     return this.http
-      .get<AdministrationUser[] | { usuarios: AdministrationUser[] }>(`${API_BASE_URL}/usuarios`)
-      .pipe(map((response) => (Array.isArray(response) ? response : response.usuarios)));
+      .get<AdministrationUsersResponse>(`${API_BASE_URL}/usuarios`)
+      .pipe(map((response) => response.usuarios));
   }
 
   updateUserRole(id: number, rol: Rol): Observable<unknown> {
