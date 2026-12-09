@@ -36,12 +36,21 @@
       </div>
 
       @if (esPropio) {
-        <!-- Sin lógica todavía -->
-        <button type="button" class="btn-outline">Editar perfil</button>
+        <button type="button" class="btn-outline" (click)="editarPerfilOpen.set(true)">Editar perfil</button>
       } @else {
         <button type="button" class="btn-outline" (click)="openUserReport()">Reportar usuario</button>
       }
     </section>
+
+    @if (editarPerfilOpen()) {
+      @if (usuarioPropio(); as p) {
+        <app-editar-perfil
+          [usuario]="p"
+          (cerrar)="editarPerfilOpen.set(false)"
+          (guardado)="onPerfilGuardado($event)"
+        />
+      }
+    }
 
     @if (reportSuccess()) {
       <p class="report-success" role="status">{{ reportSuccessMessage() }}</p>

@@ -8,10 +8,12 @@ import { TipoReporte } from '../../models/moderacion';
 import { AccionesArticulo } from '../../shared/acciones-articulo/acciones-articulo';
 import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
 import { ReportDialog, UsuarioReporteTarget } from '../report-dialog/report-dialog';
+import { EditarPerfil } from './editar-perfil/editar-perfil';
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
 import { ValoracionesService } from '../../services/valoraciones.service';
 import { ArticuloFormModalService } from '../../services/articulo-form-modal.service';
+import { AuthSessionService } from '../../services/auth-session.service';
 import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
 type Pestana = 'armario' | 'valoraciones';
@@ -31,7 +33,7 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 
 @Component({
   selector: 'app-perfil',
-  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog, EditarPerfil],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
@@ -39,12 +41,14 @@ export class Perfil {
   private readonly route = inject(ActivatedRoute);
   private readonly perfilService = inject(PerfilService);
   private readonly valoracionesService = inject(ValoracionesService);
+  private readonly sesion = inject(AuthSessionService);
   protected readonly formularioArticulo = inject(ArticuloFormModalService);
 
   /** true en /perfil, false en /usuarios/:id (definido en app.routes.ts). */
   readonly esPropio = this.route.snapshot.data['propio'] === true;
 
   readonly pestana = signal<Pestana>('armario');
+  readonly editarPerfilOpen = signal(false);
   readonly reportDialogOpen = signal(false);
   readonly reportSuccess = signal(false);
   readonly reportSuccessMessage = signal('');
@@ -72,7 +76,8 @@ export class Perfil {
   readonly cargando = computed(() => this.datos() === undefined);
   readonly error = computed(() => this.datos() === null);
 
-  readonly usuario = computed(() => this.datos()?.usuario);
+  /** Copia editable: "Editar perfil" la actualiza sin recargar la página. */
+  readonly usuario = linkedSignal(() => this.datos()?.usuario);
   /** Copia editable: las acciones del propietario la actualizan sin recargar la lista. */
   readonly articulos = linkedSignal(() => this.datos()?.articulos ?? []);
   readonly valoraciones = computed(() => this.datos()?.valoraciones ?? []);
@@ -172,6 +177,17 @@ export class Perfil {
 
   quitarArticulo(id: number): void {
     this.articulos.update((lista) => lista.filter((a) => a.id !== id));
+  }
+
+  /**
+   * Se mezcla con el usuario actual por si la respuesta del PUT no trae todos los
+   * campos del perfil (p. ej. creado_en).
+   */
+  protected onPerfilGuardado(actualizado: UsuarioPropio): void {
+    this.usuario.update((u) => (u ? { ...u, ...actualizado } : actualizado));
+    const { nombre, apellidos, username, foto } = actualizado;
+    this.sesion.updateProfile({ nombre, apellidos, username, foto });
+    this.editarPerfilOpen.set(false);
   }
 
   protected openUserReport(): void {

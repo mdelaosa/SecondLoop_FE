@@ -1,0 +1,63 @@
+<div
+  class="fondo"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="editar-perfil-titulo"
+  (click)="clicFondo($event)"
+>
+  <div class="tarjeta">
+    <button type="button" class="cerrar" aria-label="Cerrar" (click)="cerrar.emit()">&times;</button>
+
+    <p class="logo">SecondLoop</p>
+    <h1 id="editar-perfil-titulo">Edita tu perfil</h1>
+    <p class="subtitulo">Mantén tus datos al día</p>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="fila">
+        <div class="campo">
+          <label for="editar-nombre">Nombre</label>
+          <input id="editar-nombre" type="text" formControlName="nombre">
+          @if (form.controls.nombre.invalid && form.controls.nombre.touched) {
+            <p class="error">Escribe tu nombre</p>
+          }
+        </div>
+        <div class="campo">
+          <label for="editar-apellidos">Apellidos</label>
+          <input id="editar-apellidos" type="text" formControlName="apellidos">
+          @if (form.controls.apellidos.invalid && form.controls.apellidos.touched) {
+            <p class="error">Escribe tus apellidos</p>
+          }
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="editar-username">Nombre de usuario</label>
+        <input id="editar-username" type="text" placeholder="@" formControlName="username">
+        @if (form.controls.username.invalid && form.controls.username.touched) {
+          <p class="error">Mínimo 3 caracteres y sin espacios</p>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="editar-email">Email</label>
+        <input id="editar-email" type="email" placeholder="tu@email.com" formControlName="email">
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <p class="error">Escribe un email válido</p>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="editar-foto">Foto</label>
+        <input id="editar-foto" type="text" placeholder="https://..." formControlName="foto">
+      </div>
+
+      <button type="submit" [disabled]="form.invalid || form.pristine || guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+
+      @if (mensajeError()) {
+        <p class="aviso aviso-error" role="alert">{{ mensajeError() }}</p>
+      }
+    </form>
+  </div>
+</div>

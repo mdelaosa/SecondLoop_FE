@@ -126,6 +126,39 @@ describe('Perfil', () => {
     expect(el.textContent).not.toContain('Reportar usuario');
   });
 
+  it('Editar perfil: abre el modal relleno, guarda con PUT y actualiza la cabecera', async () => {
+    const { el, fixture } = crear(true);
+    el.querySelector<HTMLButtonElement>('.hero .btn-outline')!.click();
+    fixture.detectChanges();
+
+    const modal = el.querySelector('app-editar-perfil')!;
+    expect(modal.textContent).toContain('Edita tu perfil');
+    const username = modal.querySelector<HTMLInputElement>('#editar-username')!;
+    expect(username.value).toBe('clara.m');
+    expect(modal.querySelector<HTMLInputElement>('#editar-email')!.value).toBe('clara@example.com');
+
+    username.value = 'clara.nueva';
+    username.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    modal.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const peticion = TestBed.inject(HttpTestingController).expectOne(`${API_BASE_URL}/usuarios/perfil`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({
+      nombre: 'Clara',
+      apellidos: 'Martín López',
+      username: 'clara.nueva',
+      email: 'clara@example.com',
+      foto: null,
+    });
+    peticion.flush({ message: 'ok', usuario: { ...usuarioPropio, username: 'clara.nueva' } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-editar-perfil')).toBeNull();
+    expect(el.querySelector('.hero__nombre')?.textContent).toContain('clara.nueva');
+  });
+
   it('perfil público: solo publicados, sin email y con Reportar usuario', () => {
     const { component, el } = crear(false);
     expect(component.esPropio).toBe(false);

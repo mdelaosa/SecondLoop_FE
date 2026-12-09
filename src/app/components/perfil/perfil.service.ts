@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../../config';
-import { ArticuloPerfil, UsuarioPropio, UsuarioPublico } from './perfil.models';
+import { ArticuloPerfil, DatosEditablesPerfil, UsuarioPropio, UsuarioPublico } from './perfil.models';
 
 interface RespuestaPerfil<T> {
   message: string;
@@ -26,6 +26,16 @@ export class PerfilService {
   getPerfilPropio(): Observable<UsuarioPropio> {
     return this.http
       .get<RespuestaPerfil<UsuarioPropio>>(`${API_BASE_URL}/usuarios/perfil`)
+      .pipe(map(({ usuario }) => usuario));
+  }
+
+  /**
+   * PUT /api/usuarios/perfil (con token) → { message, usuario }. El back solo cambia
+   * nombre, apellidos, username, email y foto; 400 si el username o el email ya existen.
+   */
+  actualizarPerfil(datos: DatosEditablesPerfil): Observable<UsuarioPropio> {
+    return this.http
+      .put<RespuestaPerfil<UsuarioPropio>>(`${API_BASE_URL}/usuarios/perfil`, datos)
       .pipe(map(({ usuario }) => usuario));
   }
 
