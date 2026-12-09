@@ -88,24 +88,12 @@ export class ModeracionHistorial {
     return accion === 'RETIRAR_ARTICULO' || accion === 'BLOQUEAR_USUARIO';
   }
 
-  protected moderatorLabel(moderation: ModeracionApi): string {
-    return `Moderador #${moderation.moderador_id}`;
+  protected responsibleLabel(moderation: ModeracionApi): string {
+    return `Responsable #${moderation.moderador_id}`;
   }
 
   protected canUndo(item: ActividadModeracion): boolean {
-    if (item.report.estado !== 'REVISADO' || item.moderation.accion === 'REABRIR_REPORTE') {
-      return false;
-    }
-
-    const latestModeration = this.activity()
-      .filter((entry) => entry.report.id === item.report.id)
-      .reduce<ModeracionApi | null>(
-        (latest, entry) =>
-          latest === null || entry.moderation.id > latest.id ? entry.moderation : latest,
-        null,
-      );
-
-    return latestModeration?.id === item.moderation.id;
+    return item.report.estado === 'REVISADO';
   }
 
   protected toggleActionMenu(moderationId: number): void {

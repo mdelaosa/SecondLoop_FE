@@ -104,17 +104,28 @@ describe('ModeracionReportes', () => {
     expect(element.querySelector('.article-full-link')).toBeNull();
   });
 
-  it('envía la acción de bloqueo del usuario desde la interfaz', async () => {
+  it('muestra la resolución como toast y lo oculta tras tres segundos', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const blockButton = element.querySelectorAll<HTMLButtonElement>('.decision-actions button')[1];
     blockButton.click();
-    await fixture.whenStable();
 
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.resolution-toast')?.textContent).toContain(
+        'La resolución se ha registrado correctamente.',
+      );
+    });
+
+    expect(element.querySelector('.detail-body .action-message--success')).toBeNull();
     expect(reportesApi.moderateReport).toHaveBeenCalledWith({
       accion: 'BLOQUEAR_USUARIO',
       detalle: null,
       reporte_id: userReport.id,
     });
+
+    await new Promise((resolve) => setTimeout(resolve, 3100));
+    fixture.detectChanges();
+    expect(element.querySelector('.resolution-toast')).toBeNull();
   });
 
   it('muestra en cada fila el nombre de su propio artículo', async () => {

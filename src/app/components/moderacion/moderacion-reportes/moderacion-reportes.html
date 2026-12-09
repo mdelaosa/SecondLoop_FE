@@ -1,4 +1,7 @@
 <section class="reports-page">
+  @if (actionSuccess(); as message) {
+    <div class="resolution-toast" role="status">{{ message }}</div>
+  }
   <header class="page-header">
     <div>
       <p class="eyebrow">Centro de seguridad</p>
@@ -12,7 +15,7 @@
       [disabled]="loading()"
       (click)="loadPendingReports()"
     >
-      <img src="/assets/moderacion/notificaciones.svg" alt="">
+      <img src="/assets/moderacion/notificaciones.svg" alt="" />
     </button>
   </header>
 
@@ -35,7 +38,7 @@
             [attr.aria-expanded]="filterMenuOpen()"
             (click)="toggleFilterMenu()"
           >
-            <img src="/assets/moderacion/filtro.svg" alt="">
+            <img src="/assets/moderacion/filtro.svg" alt="" />
             Filtrar
           </button>
           @if (filterMenuOpen()) {
@@ -62,7 +65,7 @@
               (click)="selectReport(report.id)"
             >
               @if (imageForReport(report); as image) {
-                <img class="report-thumbnail" [src]="image" [alt]="targetTitle(report)">
+                <img class="report-thumbnail" [src]="image" [alt]="targetTitle(report)" />
               } @else {
                 <span class="report-thumbnail placeholder" aria-hidden="true">Sin imagen</span>
               }
@@ -73,7 +76,7 @@
                 <small>REP-{{ report.id }} · {{ formatDate(report.creado_en) }}</small>
               </span>
               <span class="row-chevron">
-                <img src="/assets/moderacion/chevron-derecha.svg" alt="">
+                <img src="/assets/moderacion/chevron-derecha.svg" alt="" />
               </span>
             </button>
           } @empty {
@@ -91,11 +94,9 @@
       <article class="detail-card">
         <div class="product-cover">
           @if (imageForReport(report); as image) {
-            <img [src]="image" [alt]="targetTitle(report)">
+            <img [src]="image" [alt]="targetTitle(report)" />
           } @else {
-            <div class="placeholder" role="img" aria-label="Imagen no disponible">
-              Sin imagen
-            </div>
+            <div class="placeholder" role="img" aria-label="Imagen no disponible">Sin imagen</div>
           }
         </div>
 
@@ -122,7 +123,7 @@
           </div>
 
           <section class="reason-card" aria-labelledby="report-reason-title">
-            <img src="/assets/moderacion/flag-reporte.svg" alt="">
+            <img src="/assets/moderacion/flag-reporte.svg" alt="" />
             <div>
               <p class="reason-label">Motivo del reporte</p>
               <h3 id="report-reason-title">{{ report.motivo }}</h3>
@@ -134,7 +135,11 @@
 
           <div class="seller">
             @if (profileImage(report); as image) {
-              <img class="seller-avatar seller-avatar--image" [src]="image" [alt]="profileName(report)">
+              <img
+                class="seller-avatar seller-avatar--image"
+                [src]="image"
+                [alt]="profileName(report)"
+              />
             } @else {
               <span class="seller-avatar" aria-hidden="true">{{ profileInitials(report) }}</span>
             }
@@ -167,11 +172,10 @@
           @if (actionError(); as error) {
             <p class="action-message action-message--error" role="alert">{{ error }}</p>
           }
-          @if (actionSuccess(); as message) {
-            <p class="action-message action-message--success" role="status">{{ message }}</p>
-          }
           @if (!canModerate()) {
-            <p class="actions-notice">Solo administradores y moderadores pueden resolver reportes.</p>
+            <p class="actions-notice">
+              Solo administradores y moderadores pueden resolver reportes.
+            </p>
           }
           <div class="decision-actions">
             <button
@@ -180,16 +184,27 @@
               [disabled]="!canModerate() || moderatingReportId() !== null"
               (click)="moderateReport(report, 'CIERRE_SIN_INFRACCION')"
             >
-              <img src="/assets/moderacion/mantener-activo.svg" alt="">
-              {{ moderatingReportId() === report.id ? 'Guardando…' : report.tipo_reporte === 'Articulo' ? 'Mantener artículo activo' : 'Mantener usuario activo' }}
+              <img src="/assets/moderacion/mantener-activo.svg" alt="" />
+              {{
+                moderatingReportId() === report.id
+                  ? 'Guardando…'
+                  : report.tipo_reporte === 'Articulo'
+                    ? 'Mantener artículo activo'
+                    : 'Mantener usuario activo'
+              }}
             </button>
             <button
               type="button"
               class="remove-button"
               [disabled]="!canModerate() || moderatingReportId() !== null"
-              (click)="moderateReport(report, report.tipo_reporte === 'Articulo' ? 'RETIRAR_ARTICULO' : 'BLOQUEAR_USUARIO')"
+              (click)="
+                moderateReport(
+                  report,
+                  report.tipo_reporte === 'Articulo' ? 'RETIRAR_ARTICULO' : 'BLOQUEAR_USUARIO'
+                )
+              "
             >
-              <img src="/assets/moderacion/retirar-articulo.svg" alt="">
+              <img src="/assets/moderacion/retirar-articulo.svg" alt="" />
               {{ report.tipo_reporte === 'Articulo' ? 'Retirar artículo' : 'Bloquear usuario' }}
             </button>
           </div>
@@ -198,7 +213,11 @@
     } @else {
       <section class="empty-detail" role="status">
         <h2>{{ loading() ? 'Cargando reportes…' : 'Cola de revisión vacía' }}</h2>
-        <p>{{ loadError() || 'Selecciona otro filtro o vuelve más tarde para revisar nuevos reportes.' }}</p>
+        <p>
+          {{
+            loadError() || 'Selecciona otro filtro o vuelve más tarde para revisar nuevos reportes.'
+          }}
+        </p>
       </section>
     }
   </div>
@@ -209,9 +228,9 @@
         <h2>Actividad reciente</h2>
         <p>Últimas acciones del equipo</p>
       </div>
-      <a routerLink="/moderacion/historial">
+      <a [routerLink]="historyRoute">
         Ver historial completo
-        <img src="/assets/moderacion/ver-historial.svg" alt="">
+        <img src="/assets/moderacion/ver-historial.svg" alt="" />
       </a>
     </header>
     @if (activityError(); as error) {
@@ -223,9 +242,9 @@
         <div class="activity-row">
           <span class="activity-icon" [class.removed]="isRemovalAction(item.moderation.accion)">
             @if (isRemovalAction(item.moderation.accion)) {
-              <img src="/assets/moderacion/articulo-retirado.svg" alt="">
+              <img src="/assets/moderacion/articulo-retirado.svg" alt="" />
             } @else {
-              <img src="/assets/moderacion/articulo-reactivado.svg" alt="">
+              <img src="/assets/moderacion/articulo-reactivado.svg" alt="" />
             }
           </span>
           <div class="activity-description">

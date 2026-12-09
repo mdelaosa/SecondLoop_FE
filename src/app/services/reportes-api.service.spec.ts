@@ -63,26 +63,24 @@ describe('ReportesApiService', () => {
     expect(get.request.method).toBe('GET');
     expect(get.request.headers.get('authorization')).toBe('report-token');
 
-    get.flush({
-      reportes: [
-        {
-          id: 8,
-          motivo: 'Artículo prohibido',
-          detalle: null,
-          estado: 'EN_REVISION',
-          creado_en: '2026-12-03T22:00:00.000Z',
-          usuario_reportado_id: null,
-          emisor_id: 4,
-          articulo_id: 24,
-          tipo_reporte: 'Articulo',
-          articulo: 'Bolso',
-          usuario_reportado_username: null,
-          url_foto: null,
-        },
-      ],
-    });
+    const report = {
+      id: 8,
+      motivo: 'Artículo prohibido',
+      detalle: null,
+      estado: 'EN_REVISION',
+      creado_en: '2026-12-03T22:00:00.000Z',
+      usuario_reportado_id: null,
+      emisor_id: 4,
+      articulo_id: 24,
+      tipo_reporte: 'Articulo',
+      articulo: 'Bolso',
+      usuario_reportado_username: null,
+      url_foto: null,
+    };
+    get.flush({ reportes: [report, report] });
 
     await expect(request).resolves.toHaveLength(1);
+    expect(service.pendingReportCount()).toBe(1);
   });
 
   it('obtiene todos los reportes sin filtrar estado para reconstruir el historial', async () => {
@@ -129,6 +127,22 @@ describe('ReportesApiService', () => {
 
     post.flush({ message: 'Moderación registrada correctamente' });
     await expect(request).resolves.toBeUndefined();
+  });
+
+  it('increments the pending report count when a resolved report is reopened', async () => {
+    const reportsRequest = service.getPendingReports();
+    http.expectOne(`${API_BASE_URL}/reportes?estado=EN_REVISION`).flush({ reportes: [{ id: 8 }] });
+    await reportsRequest;
+
+    const moderationRequest = service.moderateReport({
+      accion: 'REABRIR_REPORTE',
+      detalle: null,
+      reporte_id: 8,
+    });
+    http.expectOne(`${API_BASE_URL}/moderaciones`).flush({});
+    await moderationRequest;
+
+    expect(service.pendingReportCount()).toBe(2);
   });
 
   it('obtiene el historial de moderación de un reporte', async () => {

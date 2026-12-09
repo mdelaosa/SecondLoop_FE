@@ -17,7 +17,7 @@ export class App {
   private readonly router = inject(Router);
   private readonly session = inject(AuthSessionService);
   private readonly socket = inject(SocketService);
-  readonly isModerationRoute = signal(this.router.url.startsWith('/moderacion'));
+  readonly isManagementRoute = signal(this.isManagementPath(this.router.url));
   readonly userRole = this.session.role;
 
   constructor() {
@@ -31,8 +31,12 @@ export class App {
         takeUntilDestroyed(),
       )
       .subscribe((event) => {
-        this.isModerationRoute.set(event.urlAfterRedirects.startsWith('/moderacion'));
+        this.isManagementRoute.set(this.isManagementPath(event.urlAfterRedirects));
       });
+  }
+
+  private isManagementPath(url: string): boolean {
+    return url.startsWith('/moderacion') || url.startsWith('/administracion');
   }
 
   cerrarSesion(): void {

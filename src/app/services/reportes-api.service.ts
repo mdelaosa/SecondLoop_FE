@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CrearReporteRequest, EstadoReporte } from '../models/moderacion';
 import { API_BASE_URL } from './api-url';
@@ -7,10 +7,7 @@ import { API_BASE_URL } from './api-url';
 const MAX_DETALLE_API = 255;
 
 export type AccionModeracionApi =
-  | 'RETIRAR_ARTICULO'
-  | 'BLOQUEAR_USUARIO'
-  | 'CIERRE_SIN_INFRACCION'
-  | 'REABRIR_REPORTE';
+  'RETIRAR_ARTICULO' | 'BLOQUEAR_USUARIO' | 'CIERRE_SIN_INFRACCION' | 'REABRIR_REPORTE';
 
 export interface ReporteApi {
   id: number;
@@ -39,6 +36,11 @@ export interface ModeracionApi {
 @Injectable({ providedIn: 'root' })
 export class ReportesApiService {
   private readonly http = inject(HttpClient);
+  private readonly pendingReportCountState = signal<number | null>(null);
+  private readonly pendingCountErrorState = signal(false);
+
+  readonly pendingReportCount = this.pendingReportCountState.asReadonly();
+  readonly pendingCountError = this.pendingCountErrorState.asReadonly();
 
   async createReport(report: CrearReporteRequest): Promise<void> {
     if ((report.detalle?.length ?? 0) > MAX_DETALLE_API) {
@@ -54,8 +56,17 @@ export class ReportesApiService {
     );
   }
 
-  getPendingReports(): Promise<ReporteApi[]> {
-    return this.getReports('EN_REVISION');
+  async getPendingReports(): Promise<ReporteApi[]> {
+    try {
+      const reports = await this.getReports('EN_REVISION');
+      const uniqueReports = [...new Map(reports.map((report) => [report.id, report])).values()];
+      this.pendingReportCountState.set(uniqueReports.length);
+      this.pendingCountErrorState.set(false);
+      return uniqueReports;
+    } catch (error) {
+      this.pendingCountErrorState.set(true);
+      throw error;
+    }
   }
 
   getReviewedReports(): Promise<ReporteApi[]> {
@@ -76,6 +87,15 @@ export class ReportesApiService {
         headers: this.authorizationHeaders(),
       }),
     );
+    this.pendingReportCountState.update((count) => {
+      if (count === null) {
+        return null;
+      }
+
+      const countChange = request.accion === 'REABRIR_REPORTE' ? 1 : -1;
+      return Math.max(0, count + countChange);
+    });
+    this.pendingCountErrorState.set(false);
   }
 
   async getModerationHistory(reportId: number): Promise<ModeracionApi[]> {

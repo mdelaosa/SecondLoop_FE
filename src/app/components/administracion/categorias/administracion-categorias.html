@@ -1,0 +1,164 @@
+<section class="categories-page">
+  <app-administration-page-header
+    title="Categorías"
+    description="Administra la estructura y el acceso de la plataforma."
+  />
+
+  @if (categoriesLoading()) {
+    <p class="categories-state" role="status">Cargando categorías...</p>
+  } @else if (categoriesError()) {
+    <p class="categories-state categories-state--error" role="alert">{{ categoriesError() }}</p>
+  } @else if (categories().length === 0) {
+    <p class="categories-state" role="status">No hay categorías registradas.</p>
+  } @else {
+    <section class="categories-card" aria-labelledby="categories-card-title">
+      <header class="categories-card-heading">
+        <div>
+          <h2 id="categories-card-title">Catálogo de categorías</h2>
+          <p>Organiza los artículos del marketplace</p>
+        </div>
+        <button
+          class="new-category-button"
+          type="button"
+          aria-controls="category-create-form"
+          [attr.aria-expanded]="categoryCreateOpen()"
+          (click)="openCategoryForm()"
+        >
+          <img src="/assets/administracion/anadir.svg" alt="" />
+          Nueva categoría
+        </button>
+      </header>
+
+      @if (categoryCreateOpen()) {
+        <form
+          id="category-create-form"
+          class="category-create-form"
+          (submit)="createCategory($event)"
+        >
+          <label for="category-name">Nombre de la categoría</label>
+          <input
+            id="category-name"
+            type="text"
+            maxlength="45"
+            required
+            [value]="categoryName()"
+            [disabled]="categorySaving()"
+            (input)="updateCategoryName($event)"
+          />
+          <div class="category-create-actions">
+            <button type="button" class="category-cancel-button" (click)="closeCategoryForm()">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="category-submit-button"
+              [disabled]="categorySaving() || !categoryName().trim()"
+            >
+              {{ categorySaving() ? 'Creando...' : 'Crear categoría' }}
+            </button>
+          </div>
+          @if (categoryCreateError(); as error) {
+            <p class="category-create-message category-create-message--error" role="alert">
+              {{ error }}
+            </p>
+          }
+        </form>
+      }
+
+      @if (categoryCreateSuccess(); as message) {
+        <p class="category-create-message category-create-message--success" role="status">
+          {{ message }}
+        </p>
+      }
+
+      @if (articlesError()) {
+        <p class="categories-state categories-state--inline" role="status">{{ articlesError() }}</p>
+      }
+
+      @if (categoryActionError(); as error) {
+        <p class="category-create-message category-create-message--error" role="alert">
+          {{ error }}
+        </p>
+      }
+
+      <div class="categories-grid">
+        @for (category of categories(); track category.id) {
+          <article class="category-card" [style.background-color]="category.color">
+            <span class="category-icon">
+              <img src="/assets/administracion/categoria.svg" alt="" />
+            </span>
+            @if (editingCategoryId() === category.id) {
+              <form class="category-edit-form" (submit)="saveCategoryEdit($event, category)">
+                <label class="category-edit-label" [attr.for]="'category-edit-' + category.id">
+                  Nuevo nombre
+                </label>
+                <input
+                  [id]="'category-edit-' + category.id"
+                  type="text"
+                  maxlength="45"
+                  required
+                  [value]="editingCategoryName()"
+                  [disabled]="categoryActionSaving()"
+                  (input)="updateEditingCategoryName($event)"
+                />
+                <div class="category-card-actions">
+                  <button
+                    type="submit"
+                    class="category-action category-action--primary"
+                    [disabled]="categoryActionSaving() || !editingCategoryName().trim()"
+                  >
+                    {{ categoryActionSaving() ? 'Guardando...' : 'Guardar' }}
+                  </button>
+                  <button type="button" class="category-action" (click)="cancelCategoryAction()">
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <h3>{{ category.name }}</h3>
+              <p>{{ category.articleCountLabel }}</p>
+
+              @if (deletingCategoryId() === category.id) {
+                <p class="category-confirm" role="alert">
+                  ¿Eliminar «{{ category.name }}»? No se puede deshacer.
+                </p>
+                <div class="category-card-actions">
+                  <button
+                    type="button"
+                    class="category-action category-action--danger"
+                    [disabled]="categoryActionSaving()"
+                    (click)="confirmCategoryDelete(category)"
+                  >
+                    {{ categoryActionSaving() ? 'Eliminando...' : 'Sí, eliminar' }}
+                  </button>
+                  <button type="button" class="category-action" (click)="cancelCategoryAction()">
+                    Cancelar
+                  </button>
+                </div>
+              } @else {
+                <div class="category-card-actions">
+                  <button
+                    type="button"
+                    class="category-action"
+                    [attr.aria-label]="'Renombrar categoría ' + category.name"
+                    (click)="startCategoryEdit(category)"
+                  >
+                    Renombrar
+                  </button>
+                  <button
+                    type="button"
+                    class="category-action category-action--danger"
+                    [attr.aria-label]="'Eliminar categoría ' + category.name"
+                    (click)="askCategoryDelete(category)"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              }
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+</section>

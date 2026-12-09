@@ -1,0 +1,102 @@
+<section class="summary-page">
+  <app-administration-page-header
+    [title]="greeting()"
+    description="Esto es lo que está pasando hoy en SecondLoop."
+  />
+
+  @if (loading()) {
+    <p class="statistics-state" role="status">Cargando estadísticas...</p>
+  } @else if (error()) {
+    <p class="statistics-state statistics-state--error" role="alert">{{ error() }}</p>
+  } @else {
+    <div class="metrics-grid">
+      @for (metric of metrics(); track metric.label) {
+        <article class="metric-card">
+          <div class="metric-copy">
+            <p>{{ metric.label }}</p>
+            <strong>{{ metric.value }}</strong>
+            <small>{{ metric.note }}</small>
+          </div>
+          <span [class]="'metric-icon metric-icon--' + metric.tone">
+            <img [src]="metric.icon" alt="" />
+          </span>
+        </article>
+      }
+    </div>
+
+    @if (statistics(); as statistics) {
+      <div class="activity-grid">
+        <section class="monthly-chart" aria-labelledby="monthly-chart-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="monthly-chart-title">Actividad de la plataforma</h2>
+              <p class="section-subtitle">Artículos publicados y vendidos</p>
+            </div>
+            <select
+              class="chart-period"
+              aria-label="Periodo de actividad"
+              [value]="chartRange()"
+              (change)="setChartRange($event)"
+            >
+              <option value="6">Últimos 6 meses</option>
+              <option value="3">Últimos 3 meses</option>
+              <option value="1">Mes actual</option>
+            </select>
+          </div>
+          <div class="chart-legend" aria-label="Leyenda">
+            <span><i class="legend-dot legend-dot--published"></i>Publicados</span>
+            <span><i class="legend-dot legend-dot--sold"></i>Vendidos</span>
+          </div>
+          <div
+            class="chart"
+            role="img"
+            [attr.aria-label]="'Artículos publicados y vendidos en ' + chartPeriodLabel()"
+          >
+            @for (point of visibleChartPoints(); track point.mes) {
+              <div class="bar-group">
+                <div class="bar-pair">
+                  <span
+                    class="chart-bar chart-bar--published"
+                    [style.height.px]="chartHeight(point.publicados)"
+                    [title]="point.publicados + ' publicados'"
+                  ></span>
+                  <span
+                    class="chart-bar chart-bar--sold"
+                    [style.height.px]="chartHeight(point.vendidos)"
+                    [title]="point.vendidos + ' vendidos'"
+                  ></span>
+                </div>
+                <span class="chart-label">{{ point.mes }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="community-health" aria-labelledby="community-health-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="community-health-title">Salud de la comunidad</h2>
+              <p class="section-subtitle">Últimos 30 días</p>
+            </div>
+          </div>
+          <div class="health-items">
+            <article>
+              <span class="health-icon health-icon--safe" aria-hidden="true">✓</span>
+              <div>
+                <strong>{{ statistics.porcentaje_contenido_seguro | number: '1.0-2' }}%</strong>
+                <p>Contenido seguro</p>
+              </div>
+            </article>
+            <article>
+              <span class="health-icon health-icon--rating" aria-hidden="true">★</span>
+              <div>
+                <strong>{{ statistics.valoracion_media | number: '1.1-2' }}/5</strong>
+                <p>Valoración media de los usuarios</p>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    }
+  }
+</section>
