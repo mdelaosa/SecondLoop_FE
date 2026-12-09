@@ -1,6 +1,7 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Rol } from '../../models/rol';
+import { ArticuloFormModalService } from '../../services/articulo-form-modal.service';
 import { Brand } from '../brand/brand';
 import { Notificaciones } from '../notificaciones/notificaciones';
 
@@ -14,6 +15,7 @@ export class Navbar {
   readonly userRole = input<Rol | null>(null);
   readonly cerrarSesion = output<void>();
   menuOpen = false;
+  private readonly formularioArticulo = inject(ArticuloFormModalService);
 
   toggleMenu(): void {
     this.menuOpen = !this.menuOpen;
@@ -21,6 +23,11 @@ export class Navbar {
 
   closeMenu(): void {
     this.menuOpen = false;
+  }
+
+  vender(): void {
+    this.closeMenu();
+    this.formularioArticulo.abrir();
   }
 
   logout(): void {

@@ -19,6 +19,11 @@ export class AuthSessionService {
     this.roleState.set(profile.rol);
   }
 
+  /** Refleja en la sesión (navbar, etc.) los cambios guardados desde "Editar perfil". */
+  updateProfile(changes: Partial<Omit<PerfilUsuarioSesion, 'rol'>>): void {
+    this.profileState.update((profile) => (profile ? { ...profile, ...changes } : profile));
+  }
+
   async resolveRole(): Promise<Rol | null> {
     const token = localStorage.getItem('token') ?? this.messagingAuth.token();
     if (!token) {

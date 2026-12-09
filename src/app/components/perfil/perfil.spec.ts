@@ -7,7 +7,62 @@ import { API_BASE_URL } from '../../config';
 import { vi } from 'vitest';
 import { ReportesApiService } from '../../services/reportes-api.service';
 import { Perfil } from './perfil';
-import { Valoracion } from './perfil.models';
+import { ArticuloPerfil, UsuarioPropio, UsuarioPublico, Valoracion } from './perfil.models';
+
+const usuarioPublico: UsuarioPublico = {
+  id: 2,
+  username: 'mario.r',
+  foto: null,
+  localizacion: 'Sevilla',
+  creado_en: '2024-05-02T10:00:00Z',
+};
+
+const usuarioPropio: UsuarioPropio = {
+  id: 1,
+  username: 'clara.m',
+  foto: null,
+  localizacion: 'Madrid',
+  creado_en: '2023-03-14T10:00:00Z',
+  nombre: 'Clara',
+  apellidos: 'Martín López',
+  email: 'clara@example.com',
+};
+
+/** Forma de GET /articulos/propios: todos los estados, con fotos. */
+function articulos(): ArticuloPerfil[] {
+  const base = {
+    fotos: [{ id: 1, imagen: 'http://localhost:3000/images/blazer-lino.jpg' }],
+    genero: 'M' as const,
+    estado_conservacion: 'COMO_NUEVO' as const,
+    categoria_nombre: 'Chaquetas',
+  };
+  return [
+    { ...base, id: 1, titulo: 'Blazer de lino crudo', precio: '38.00', talla: 'M', marca: 'Massimo Dutti', estado: 'PUBLICADO' },
+    { ...base, id: 2, titulo: 'Camisa de algodón', precio: '18.00', talla: 'S', marca: 'COS', estado: 'VENDIDO' },
+    { ...base, id: 3, titulo: 'Pantalón sastre', precio: '25.50', talla: 'M', marca: null, estado: 'EN_REVISION' },
+    { ...base, id: 4, titulo: 'Chaqueta ligera', precio: '30.00', talla: 'L', genero: 'UNISEX', marca: 'Zara', estado: 'BORRADOR' },
+    { ...base, id: 5, titulo: 'Vestido midi', precio: '22.00', talla: 'UNICA', marca: null, estado: 'RETIRADO', fotos: [] },
+  ];
+}
+
+/** Forma de GET /usuarios/:id/articulos: el back ya filtra a PUBLICADO. */
+function articulosDeUsuario(): ArticuloPerfil[] {
+  return articulos().filter((a) => a.estado === 'PUBLICADO');
+}
+
+/** Responde a las peticiones de perfil y artículos según el tipo de perfil. */
+function responderPerfil(propio: boolean) {
+  const http = TestBed.inject(HttpTestingController);
+  if (propio) {
+    http.expectOne(`${API_BASE_URL}/usuarios/perfil`).flush({ message: 'ok', usuario: usuarioPropio });
+    http.expectOne(`${API_BASE_URL}/articulos/propios`).flush(articulos());
+  } else {
+    http.expectOne(`${API_BASE_URL}/usuarios/2`).flush({ message: 'ok', usuario: usuarioPublico });
+    http
+      .expectOne(`${API_BASE_URL}/usuarios/2/articulos`)
+      .flush({ message: 'ok', articulos: articulosDeUsuario() });
+  }
+}
 
 /** Forma real del back: puntuacion DECIMAL como texto y sin ordenar. */
 function valoraciones(receptor_id: number): Valoracion[] {
@@ -47,6 +102,7 @@ function crear(propio: boolean) {
   });
   const fixture = TestBed.createComponent(Perfil);
   fixture.detectChanges();
+  responderPerfil(propio);
   const id = propio ? 1 : 2;
   TestBed.inject(HttpTestingController)
     .expectOne(`${API_BASE_URL}/valoraciones/usuarios/${id}`)
@@ -70,14 +126,51 @@ describe('Perfil', () => {
     expect(el.textContent).not.toContain('Reportar usuario');
   });
 
+  it('Editar perfil: abre el modal relleno, guarda con PUT y actualiza la cabecera', async () => {
+    const { el, fixture } = crear(true);
+    el.querySelector<HTMLButtonElement>('.hero .btn-outline')!.click();
+    fixture.detectChanges();
+
+    const modal = el.querySelector('app-editar-perfil')!;
+    expect(modal.textContent).toContain('Edita tu perfil');
+    const username = modal.querySelector<HTMLInputElement>('#editar-username')!;
+    expect(username.value).toBe('clara.m');
+    expect(modal.querySelector<HTMLInputElement>('#editar-email')!.value).toBe('clara@example.com');
+
+    username.value = 'clara.nueva';
+    username.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    modal.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const peticion = TestBed.inject(HttpTestingController).expectOne(`${API_BASE_URL}/usuarios/perfil`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({
+      nombre: 'Clara',
+      apellidos: 'Martín López',
+      username: 'clara.nueva',
+      email: 'clara@example.com',
+      foto: null,
+    });
+    peticion.flush({ message: 'ok', usuario: { ...usuarioPropio, username: 'clara.nueva' } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-editar-perfil')).toBeNull();
+    expect(el.querySelector('.hero__nombre')?.textContent).toContain('clara.nueva');
+  });
+
   it('perfil público: solo publicados, sin email y con Reportar usuario', () => {
     const { component, el } = crear(false);
     expect(component.esPropio).toBe(false);
-    expect(component.articulos().every((a) => a.estado === 'PUBLICADO')).toBe(true);
+    expect(component.articulos().map((a) => a.id)).toEqual([1]);
+    expect(el.querySelector<HTMLImageElement>('.card__foto img')?.src).toContain('blazer-lino.jpg');
     expect(el.querySelectorAll('.badge').length).toBe(0);
     expect(el.textContent).not.toContain('@');
     expect(el.textContent).not.toContain('Editar perfil');
     expect(el.textContent).toContain('Reportar usuario');
+    expect(el.querySelector('.hero__nombre')?.textContent).toContain('mario.r');
+    expect(el.textContent).toContain('Sevilla');
+    expect(el.textContent).toContain('En SecondLoop desde 2024');
   });
 
   it('perfil propio: menú de tres puntos solo en BORRADOR y PUBLICADO; en el público, ninguno', () => {
@@ -116,6 +209,7 @@ describe('Perfil', () => {
     });
     const fixture = TestBed.createComponent(Perfil);
     fixture.detectChanges();
+    responderPerfil(false);
     TestBed.inject(HttpTestingController)
       .expectOne(`${API_BASE_URL}/valoraciones/usuarios/2`)
       .flush({ message: 'ok', valoraciones: [] });
@@ -150,5 +244,46 @@ describe('Perfil', () => {
       detalle: null,
     });
     expect(el.querySelector('.report-success')?.textContent).toContain('reporte del usuario');
+  });
+});
+
+describe('Perfil: errores del back', () => {
+  function crearSinResponder(propio: boolean) {
+    TestBed.configureTestingModule({
+      imports: [Perfil],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { data: { propio } }, paramMap: of(convertToParamMap({ id: '2' })) },
+        },
+        { provide: ReportesApiService, useValue: moderationApi },
+      ],
+    });
+    const fixture = TestBed.createComponent(Perfil);
+    fixture.detectChanges();
+    return { fixture, http: TestBed.inject(HttpTestingController) };
+  }
+
+  it('muestra "Cargando" mientras llega el perfil y un error si falla', () => {
+    const { fixture, http } = crearSinResponder(true);
+    expect(fixture.nativeElement.textContent).toContain('Cargando perfil');
+    http
+      .expectOne(`${API_BASE_URL}/usuarios/perfil`)
+      .flush({ message: 'Token inválido' }, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No se ha podido cargar tu perfil');
+  });
+
+  it('perfil público de un usuario que no existe (404)', () => {
+    const { fixture, http } = crearSinResponder(false);
+    http
+      .expectOne(`${API_BASE_URL}/usuarios/2`)
+      .flush({ message: 'Usuario no encontrado' }, { status: 404, statusText: 'Not Found' });
+    http.expectNone(`${API_BASE_URL}/usuarios/2/articulos`);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Este usuario no existe');
   });
 });
