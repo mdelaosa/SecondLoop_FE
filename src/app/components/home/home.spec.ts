@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Home } from './home';
+import { IMAGES_BASE_URL } from '../../config';
 
 describe('Home', () => {
   let component: Home;
@@ -29,7 +30,7 @@ describe('Home', () => {
     const heroImage = fixture.nativeElement.querySelector(
       '.hero-image-placeholder img',
     ) as HTMLImageElement;
-    expect(heroImage.getAttribute('src')).toBe('/assets/articulo-detalle/chaqueta-1.jpg');
+    expect(heroImage.getAttribute('src')).toBe(`${IMAGES_BASE_URL}/chaqueta-1.jpg`);
     expect(heroImage.getAttribute('alt')).toBe('Chaqueta de segunda mano');
     expect(fixture.nativeElement.querySelector('app-footer')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('header')).toBeFalsy();

@@ -1,16 +1,18 @@
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { ArticuloPerfil, UsuarioPropio, UsuarioPublico, Valoracion } from './perfil.models';
+import { IMAGES_BASE_URL } from '../../config';
+import { ArticuloPerfil, UsuarioPropio, UsuarioPublico } from './perfil.models';
 
 /**
  * Datos de ejemplo mientras no exista el servicio HTTP.
+ * Las valoraciones ya están conectadas, en services/valoraciones.service.ts.
  * Al conectar, cada método se sustituye por su llamada manteniendo la firma.
  * Ojo: el back envuelve las respuestas ({ message, usuario }, { message, valoraciones }…),
  * así que hay que extraer el campo con map().
  */
 @Injectable({ providedIn: 'root' })
 export class PerfilService {
-  private readonly fotoMock = '/mock/blazer-lino.jpg';
+  private readonly fotoMock = `${IMAGES_BASE_URL}/blazer-lino.jpg`;
 
   /** GET /api/usuarios/perfil (con token) → { message, usuario }. */
   getPerfilPropio(): Observable<UsuarioPropio> {
@@ -49,50 +51,6 @@ export class PerfilService {
    */
   getArticulosPublicados(usuarioId: number): Observable<ArticuloPerfil[]> {
     return of(this.articulos().filter((a) => a.estado === 'PUBLICADO'));
-  }
-
-  /** GET /api/valoraciones/usuarios/:id → { message, valoraciones }. */
-  getValoraciones(usuarioId: number): Observable<Valoracion[]> {
-    const base = { receptor_id: usuarioId, emisor_foto: null };
-    return of([
-      {
-        ...base,
-        id: 1,
-        puntuacion: '5.00',
-        comentario:
-          'La prenda estaba impecable y era exactamente como en las fotos. Envío rapidísimo y comunicación muy fácil.',
-        creado_en: '2026-11-16T09:00:00Z',
-        emisor_id: 3,
-        emisor_username: 'paula.n',
-      },
-      {
-        ...base,
-        id: 2,
-        puntuacion: '5.00',
-        comentario:
-          'Todo perfecto. El paquete estaba muy cuidado y Clara fue encantadora resolviendo mis dudas sobre la talla.',
-        creado_en: '2026-10-30T09:00:00Z',
-        emisor_id: 4,
-        emisor_username: 'elena.r',
-      },
-      {
-        ...base,
-        id: 3,
-        puntuacion: '4.00',
-        comentario: 'Muy buena experiencia y descripción precisa. La volvería a comprar sin dudar.',
-        creado_en: '2026-09-18T09:00:00Z',
-        emisor_id: 5,
-        emisor_username: 'sofia.t',
-      },
-      {
-        ...base,
-        id: 4,
-        puntuacion: '5.00',
-        comentario: null,
-        creado_en: '2026-08-20T09:00:00Z',
-        emisor_id: null,
-      },
-    ]);
   }
 
   private articulos(): ArticuloPerfil[] {

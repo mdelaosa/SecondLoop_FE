@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, switchMap, tap } from 'rxjs';
 import { Articulo } from '../../models/articulo';
 import { ArticuloService } from '../../services/articulo.service';
+import { AuthService } from '../../services/auth.service';
 import { ArticuloGaleria } from './galeria/articulo-galeria';
 import { ArticuloInfo } from './info/articulo-info';
 import { ArticuloSobre } from './sobre/articulo-sobre';
@@ -19,6 +20,8 @@ export class ArticuloDetalle implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly articuloService = inject(ArticuloService);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   protected readonly articulo = signal<Articulo | null>(null);
   protected readonly loading = signal(true);
@@ -27,6 +30,12 @@ export class ArticuloDetalle implements OnInit {
   protected readonly imagenes = computed(
     () => this.articulo()?.fotos.map((foto) => foto.imagen) ?? [],
   );
+
+  /** Solo decide qué se pinta; quién puede hacer qué lo valida el back. */
+  protected readonly esPropio = computed(() => {
+    const usuarioId = this.auth.usuarioId();
+    return usuarioId !== null && this.articulo()?.vendedor_id === usuarioId;
+  });
 
   ngOnInit(): void {
     this.route.paramMap
@@ -59,5 +68,13 @@ export class ArticuloDetalle implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
+  }
+  /** Sustituye el artículo por el que devuelve el PATCH, conservando lo que no traiga. */
+  protected actualizarArticulo(actualizado: Articulo): void {
+    this.articulo.update((actual) => (actual ? { ...actual, ...actualizado } : actualizado));
+  }
+
+  protected articuloEliminado(): void {
+    void this.router.navigate(['/perfil']);
   }
 }

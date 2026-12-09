@@ -1,3 +1,4 @@
+import { IMAGES_BASE_URL } from '../../config';
 import { Articulo } from '../../models/articulo';
 
 // Datos de ejemplo con la misma forma que GET /api/articulos/:idArticulo,
@@ -24,11 +25,9 @@ export const ARTICULO_MOCK: Articulo = {
   localizacion: 'Madrid',
   codigo_postal: '28001',
   fotos: [
-    { id: 1, imagen: 'assets/articulo-detalle/chaqueta-1.jpg' },
-    { id: 2, imagen: 'assets/articulo-detalle/chaqueta-2.jpg' },
-    { id: 3, imagen: 'assets/articulo-detalle/chaqueta-3.jpg' },
-    { id: 4, imagen: 'assets/articulo-detalle/chaqueta-4.jpg' },
+    { id: 1, imagen: `${IMAGES_BASE_URL}/chaqueta-1.jpg` },
+    { id: 2, imagen: `${IMAGES_BASE_URL}/chaqueta-2.jpg` },
+    { id: 3, imagen: `${IMAGES_BASE_URL}/chaqueta-3.jpg` },
+    { id: 4, imagen: `${IMAGES_BASE_URL}/chaqueta-4.jpg` },
   ],
-  vendedor_valoracion_media: 4.9,
-  vendedor_num_valoraciones: 36,
 };

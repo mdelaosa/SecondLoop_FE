@@ -54,6 +54,15 @@ button {
     color: #a1362b;
   }
 
+  &__estado {
+    align-self: flex-start;
+    margin-top: 8px;
+  }
+
+  &__propietario {
+    padding-top: 19px;
+  }
+
   &__etiquetas {
     display: flex;
     flex-wrap: wrap;
@@ -70,6 +79,27 @@ button {
     line-height: 22.75px;
     color: #676864;
   }
+}
+
+.alert {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.alert-warning {
+  border-color: #ffe69c;
+  background: #fff3cd;
+  color: #664d03;
+}
+
+.alert-danger {
+  border-color: #f1aeb5;
+  background: #f8d7da;
+  color: #58151c;
 }
 
 .etiqueta {

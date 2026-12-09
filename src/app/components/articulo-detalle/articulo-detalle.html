@@ -21,8 +21,18 @@
     </nav>
 
     <div class="detalle__principal">
-      <app-articulo-galeria [imagenes]="imagenes()" [titulo]="a.titulo" />
-      <app-articulo-info class="detalle__info" [articulo]="a" />
+      <app-articulo-galeria
+        [imagenes]="imagenes()"
+        [titulo]="a.titulo"
+        [mostrarFavorito]="!esPropio()"
+      />
+      <app-articulo-info
+        class="detalle__info"
+        [articulo]="a"
+        [esPropio]="esPropio()"
+        (articuloActualizado)="actualizarArticulo($event)"
+        (articuloEliminado)="articuloEliminado()"
+      />
     </div>
 
     <app-articulo-sobre [articulo]="a" />

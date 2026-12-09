@@ -10,6 +10,8 @@ const MAX_MINIATURAS = 4;
 export class ArticuloGaleria {
   readonly imagenes = input.required<string[]>();
   readonly titulo = input.required<string>();
+  /** Falso cuando el artículo es del usuario: no tiene sentido guardarlo en favoritos. */
+  readonly mostrarFavorito = input(true);
 
   protected readonly seleccionada = signal(0);
   protected readonly favorito = signal(false);

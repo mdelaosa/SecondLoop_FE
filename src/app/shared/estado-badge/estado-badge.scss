@@ -1,0 +1,40 @@
+// Mismos nombres que Bootstrap (badge, text-bg-*) por si el proyecto lo incorpora.
+:host {
+  display: inline-flex;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.text-bg-secondary {
+  background: #6c757d;
+  color: #fff;
+}
+
+.text-bg-success {
+  background: var(--sl-primary, #007a66);
+  color: #fff;
+}
+
+.text-bg-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.text-bg-danger {
+  background: #dc3545;
+  color: #fff;
+}
+
+.text-bg-dark {
+  background: #212529;
+  color: #fff;
+}
