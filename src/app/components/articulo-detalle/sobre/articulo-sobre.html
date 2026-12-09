@@ -14,19 +14,18 @@
   </div>
 
   <figure class="mapa">
-    <div class="mapa__zona" aria-hidden="true">
-      <span class="mapa__calle mapa__calle--1"></span>
-      <span class="mapa__calle mapa__calle--2"></span>
-      <span class="mapa__calle mapa__calle--3"></span>
-      <span class="mapa__pin">
-        <img src="assets/articulo-detalle/icon-map-pin.svg" alt="" width="20" height="20" />
-      </span>
+    <div class="mapa__zona">
+      <app-articulo-zona
+        [codigoPostal]="articulo().codigo_postal ?? null"
+        [localizacion]="articulo().localizacion"
+      />
     </div>
     <figcaption class="mapa__pie">
       <img src="assets/articulo-detalle/icon-map.svg" alt="" width="20" height="20" />
       <span>
         <strong>Provincia del vendedor</strong>
         <span>{{ articulo().localizacion }}</span>
+        <small class="mapa__nota">La zona es aproximada y sale del código postal.</small>
       </span>
     </figcaption>
   </figure>

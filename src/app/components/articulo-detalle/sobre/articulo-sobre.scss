@@ -82,42 +82,10 @@
     background: #e7ece6;
   }
 
-  &__calle {
-    position: absolute;
-    width: 811px;
-    height: 5px;
-    background: #fff;
-    box-shadow: 0 0 0 1px #d8ded7;
-
-    &--1 {
-      left: -108px;
-      top: 135px;
-      transform: rotate(-12deg);
-    }
-
-    &--2 {
-      left: 27px;
-      top: 81px;
-      transform: rotate(65deg);
-    }
-
-    &--3 {
-      left: -108px;
-      top: 216px;
-      transform: rotate(15deg);
-    }
-  }
-
-  &__pin {
-    position: absolute;
-    top: 58px;
-    left: calc(66.2% - 32.5px);
-    display: grid;
-    place-items: center;
-    width: 65px;
-    height: 65px;
-    border-radius: 50%;
-    background: rgba(0, 122, 102, 0.18);
+  &__nota {
+    font-size: 9px;
+    line-height: 13.5px;
+    color: #999a94;
   }
 
   &__pie {

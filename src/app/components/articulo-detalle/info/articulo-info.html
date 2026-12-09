@@ -69,9 +69,27 @@
       </button>
     </div>
 
-    <button type="button" class="reportar">
+    <button
+      type="button"
+      class="reportar"
+      [disabled]="a.estado !== 'PUBLICADO'"
+      (click)="openReportDialog()"
+    >
       <img src="assets/articulo-detalle/icon-flag.svg" alt="" width="16" height="16" />
       Reportar artículo
     </button>
+    @if (reportSuccess()) {
+      <p class="report-success" role="status">{{ reportSuccessMessage() }}</p>
+    }
+
+    @if (reportDialogOpen()) {
+      <app-report-dialog
+        [articulo]="reportArticleTarget()"
+        [usuario]="reportUserTarget()"
+        [tipoInicial]="'articulo'"
+        (close)="closeReportDialog()"
+        (submitted)="onReportSubmitted($event)"
+      />
+    }
   }
 </aside>

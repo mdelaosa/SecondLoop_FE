@@ -1,14 +1,22 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { API_BASE_URL } from '../../config';
 import { Valoracion } from '../../models/valoracion';
+import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ReportesApiService } from '../../services/reportes-api.service';
 import { ArticuloDetalle } from './articulo-detalle';
 import { ArticuloInfo } from './info/articulo-info';
 import { ARTICULO_MOCK } from './articulo-mock';
 
 const PROVIDERS = [provideRouter([]), provideHttpClient(), provideHttpClientTesting()];
+
+const moderationApi = {
+  createReport: vi.fn().mockResolvedValue(undefined),
+};
 
 /** Responde a GET /api/valoraciones/usuarios/:id con puntuaciones en texto, como el back. */
 function responderValoraciones(vendedorId: number, notas: string[]): void {
@@ -28,34 +36,69 @@ function responderValoraciones(vendedorId: number, notas: string[]): void {
 }
 
 async function crearInfo(articulo: object, esPropio = false, notas: string[] = []) {
-  await TestBed.configureTestingModule({ imports: [ArticuloInfo], providers: PROVIDERS }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [ArticuloInfo],
+    providers: [...PROVIDERS, { provide: ReportesApiService, useValue: moderationApi }],
+  }).compileComponents();
   const fixture = TestBed.createComponent(ArticuloInfo);
   fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, ...articulo });
   fixture.componentRef.setInput('esPropio', esPropio);
   fixture.detectChanges();
   responderValoraciones(ARTICULO_MOCK.vendedor_id, notas);
   await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
+  return { el: fixture.nativeElement as HTMLElement, fixture };
 }
 
 describe('ArticuloDetalle', () => {
   let fixture: ComponentFixture<ArticuloDetalle>;
   let el: HTMLElement;
+  let httpMock: HttpTestingController;
+  const articulosApi = {
+    obtenerPorId: vi.fn().mockReturnValue(of(ARTICULO_MOCK)),
+  };
 
   beforeEach(async () => {
+    articulosApi.obtenerPorId.mockReturnValue(of(ARTICULO_MOCK));
+    moderationApi.createReport.mockResolvedValue(undefined);
     await TestBed.configureTestingModule({
       imports: [ArticuloDetalle],
-      providers: PROVIDERS,
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ id: '1' }) },
+            paramMap: of(convertToParamMap({ id: '1' })),
+          },
+        },
+        { provide: ArticulosApiService, useValue: articulosApi },
+        { provide: ReportesApiService, useValue: moderationApi },
+      ],
     }).compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ArticuloDetalle);
     el = fixture.nativeElement;
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const geocodificacion = httpMock.expectOne(
+      (req) =>
+        req.url === 'https://nominatim.openstreetmap.org/search' &&
+        req.params.get('postalcode') === ARTICULO_MOCK.codigo_postal,
+    );
+    geocodificacion.flush([{ lat: '40.4168', lon: '-3.7038' }]);
     responderValoraciones(ARTICULO_MOCK.vendedor_id, ['5.00', '4.00', '5.00', '5.00']);
     await fixture.whenStable();
+    fixture.detectChanges();
   });
 
-  it('muestra el título y el precio aunque el back mande el DECIMAL como texto', () => {
+  afterEach(() => httpMock.verify());
+
+  it('carga el artículo de la URL desde la API y conserva los DECIMAL como texto', () => {
+    expect(articulosApi.obtenerPorId).toHaveBeenCalledWith(1);
     expect(el.querySelector('h1')?.textContent).toContain('Chaqueta denim vintage');
     expect(el.querySelector('.info__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
   });
@@ -104,15 +147,75 @@ describe('ArticuloDetalle', () => {
 });
 
 describe('ArticuloInfo', () => {
-  it('avisa y desactiva el contacto si el artículo está vendido', async () => {
-    const el = await crearInfo({ estado: 'VENDIDO' });
+  beforeEach(() => {
+    moderationApi.createReport.mockClear();
+    moderationApi.createReport.mockResolvedValue(undefined);
+  });
 
-    expect(el.querySelector('.info__aviso')?.textContent).toContain('Vendido');
+  it('avisa y desactiva el contacto y el reporte si el artículo no está publicado', async () => {
+    const { el } = await crearInfo({ estado: 'EN_REVISION' });
+
+    expect(el.querySelector('.info__aviso')?.textContent).toContain('En revisión');
     expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('.reportar')?.disabled).toBe(true);
+  });
+
+  it('envía el reporte con motivo y detalle solo al enviar el formulario', async () => {
+    const { el, fixture } = await crearInfo({});
+
+    el.querySelector<HTMLButtonElement>('.reportar')!.click();
+    fixture.detectChanges();
+    expect(moderationApi.createReport).not.toHaveBeenCalled();
+
+    const motivo = el.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    motivo.click();
+    motivo.dispatchEvent(new Event('change', { bubbles: true }));
+    const detalle = el.querySelector<HTMLTextAreaElement>('textarea[formControlName="detalle"]')!;
+    detalle.value = 'La marca no coincide con la etiqueta.';
+    detalle.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    el.querySelector<HTMLFormElement>('.report-dialog form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+
+    await fixture.whenStable();
+    expect(moderationApi.createReport).toHaveBeenCalledWith({
+      articulo_id: ARTICULO_MOCK.id,
+      usuario_reportado_id: null,
+      motivo: 'Producto falsificado',
+      detalle: 'La marca no coincide con la etiqueta.',
+    });
+    expect(el.querySelector('.report-success')?.textContent).toContain('reporte del artículo');
+  });
+
+  it('reporta al vendedor pasando solo su usuario_reportado_id', async () => {
+    const { el, fixture } = await crearInfo({});
+
+    el.querySelector<HTMLButtonElement>('.reportar')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.report-dialog__tabs button:nth-child(2)')!.click();
+    fixture.detectChanges();
+
+    const motivo = el.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    motivo.click();
+    motivo.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    el.querySelector<HTMLFormElement>('.report-dialog form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+
+    await fixture.whenStable();
+    expect(moderationApi.createReport).toHaveBeenCalledWith({
+      articulo_id: null,
+      usuario_reportado_id: ARTICULO_MOCK.vendedor_id,
+      motivo: 'Comportamiento inapropiado',
+      detalle: null,
+    });
+    expect(el.querySelector('.report-success')?.textContent).toContain('reporte del usuario');
   });
 
   it('propietario: badge, aviso de moderación y sin contactar ni reportar', async () => {
-    const el = await crearInfo({ estado: 'EN_REVISION' }, true);
+    const { el } = await crearInfo({ estado: 'EN_REVISION' }, true);
 
     expect(el.querySelector('.badge')?.textContent).toContain('En revisión');
     expect(el.querySelector('.alert')?.textContent).toContain('no se puede editar');
@@ -122,12 +225,12 @@ describe('ArticuloInfo', () => {
   });
 
   it('sin valoraciones no muestra la media del vendedor', async () => {
-    const el = await crearInfo({});
+    const { el } = await crearInfo({});
     expect(el.querySelector('.vendedor__valoracion')).toBeNull();
   });
 
   it('una sola valoración: en singular', async () => {
-    const el = await crearInfo({}, false, ['4.00']);
+    const { el } = await crearInfo({}, false, ['4.00']);
     expect(el.querySelector('.vendedor__valoracion')?.textContent?.replace(/\s+/g, ' ')).toContain(
       '4,0 · 1 valoración',
     );

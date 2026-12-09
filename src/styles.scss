@@ -24,3 +24,16 @@ body {
     --home-surface-color: #fdf4e9f2;
 }
 
+.resolution-toast {
+    position: fixed;
+    z-index: 20;
+    top: 20px;
+    right: 20px;
+    max-width: calc(100vw - 40px);
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: var(--sl-primary);
+    background: #e8f5ef;
+    box-shadow: 0 4px 16px #0002;
+}
+

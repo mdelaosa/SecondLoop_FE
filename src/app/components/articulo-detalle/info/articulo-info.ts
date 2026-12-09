@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
@@ -14,6 +14,12 @@ import { AccionesArticulo } from '../../../shared/acciones-articulo/acciones-art
 import { EstadoBadge } from '../../../shared/estado-badge/estado-badge';
 import { ValoracionesService } from '../../../services/valoraciones.service';
 import { formatearNota, mediaValoraciones } from '../../../utils/valoraciones';
+import { TipoReporte } from '../../../models/moderacion';
+import {
+  ArticuloReporteTarget,
+  ReportDialog,
+  UsuarioReporteTarget,
+} from '../../report-dialog/report-dialog';
 
 const formatoPrecio = new Intl.NumberFormat('es-ES', {
   style: 'currency',
@@ -23,7 +29,7 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 });
 
 @Component({
-  imports: [RouterLink, AccionesArticulo, EstadoBadge],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
   selector: 'app-articulo-info',
   styleUrl: './articulo-info.scss',
   templateUrl: './articulo-info.html',
@@ -37,6 +43,10 @@ export class ArticuloInfo {
 
   readonly articuloActualizado = output<Articulo>();
   readonly articuloEliminado = output<number>();
+
+  protected readonly reportDialogOpen = signal(false);
+  protected readonly reportSuccess = signal(false);
+  protected readonly reportSuccessMessage = signal('');
 
   // Number(): el back puede mandar el DECIMAL como texto ("38.00").
   protected readonly precio = computed(() => formatoPrecio.format(Number(this.articulo().precio)));
@@ -81,4 +91,48 @@ export class ArticuloInfo {
     const media = mediaValoraciones(this.valoracionesVendedor());
     return media === null ? null : formatearNota(media);
   });
+
+  protected readonly reportArticleTarget = computed<ArticuloReporteTarget>(() => {
+    const articulo = this.articulo();
+    return {
+      id: articulo.id,
+      titulo: articulo.titulo,
+      imagen: articulo.fotos[0]?.imagen ?? null,
+      precio: this.precio(),
+      conservacion: this.conservacion(),
+    };
+  });
+
+  protected readonly reportUserTarget = computed<UsuarioReporteTarget>(() => {
+    const articulo = this.articulo();
+    return {
+      id: articulo.vendedor_id,
+      username: articulo.vendedor_username,
+      foto: articulo.vendedor_foto,
+      valoracion: mediaValoraciones(this.valoracionesVendedor()),
+      numValoraciones: this.numValoraciones(),
+    };
+  });
+
+  protected openReportDialog(): void {
+    if (this.articulo().estado !== 'PUBLICADO') {
+      return;
+    }
+    this.reportSuccess.set(false);
+    this.reportDialogOpen.set(true);
+  }
+
+  protected closeReportDialog(): void {
+    this.reportDialogOpen.set(false);
+  }
+
+  protected onReportSubmitted(type: TipoReporte): void {
+    this.reportDialogOpen.set(false);
+    this.reportSuccessMessage.set(
+      type === 'articulo'
+        ? 'Tu reporte del artículo se ha enviado correctamente.'
+        : 'Tu reporte del usuario se ha enviado correctamente.',
+    );
+    this.reportSuccess.set(true);
+  }
 }

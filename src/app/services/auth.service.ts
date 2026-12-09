@@ -4,7 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../config';
 import { Rol } from '../models/rol';
 
-const CLAVE_TOKEN = 'secondloop_token';
+const CLAVE_TOKEN = 'token';
+const CLAVE_TOKEN_ANTERIOR = 'secondloop_token';
 
 interface RespuestaLogin {
   message: string;
@@ -19,7 +20,9 @@ interface RespuestaPerfil {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly tokenActual = signal<string | null>(localStorage.getItem(CLAVE_TOKEN));
+  private readonly tokenActual = signal<string | null>(
+    localStorage.getItem(CLAVE_TOKEN) ?? localStorage.getItem(CLAVE_TOKEN_ANTERIOR),
+  );
   private readonly rolActual = signal<Rol | null>(null);
 
   readonly token = this.tokenActual.asReadonly();
@@ -47,13 +50,16 @@ export class AuthService {
       this.http.post<RespuestaLogin>(`${API_BASE_URL}/auth/login`, { email, password }),
     );
 
-    this.tokenActual.set(respuesta.token);
-    localStorage.setItem(CLAVE_TOKEN, respuesta.token);
-
-    // El rol del usuario anterior no puede sobrevivir al cambio de token.
-    this.rolActual.set(null);
+    this.setAuthenticated(respuesta.token, null);
 
     await this.cargarPerfil();
+  }
+
+  setAuthenticated(token: string, rol: Rol | null): void {
+    this.tokenActual.set(token);
+    this.rolActual.set(rol);
+    localStorage.setItem(CLAVE_TOKEN, token);
+    localStorage.removeItem(CLAVE_TOKEN_ANTERIOR);
   }
 
   /**
@@ -92,6 +98,7 @@ export class AuthService {
     this.tokenActual.set(null);
     this.rolActual.set(null);
     localStorage.removeItem(CLAVE_TOKEN);
+    localStorage.removeItem(CLAVE_TOKEN_ANTERIOR);
   }
 
   estaAutenticado(): boolean {

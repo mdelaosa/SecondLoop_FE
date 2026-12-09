@@ -4,8 +4,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, map, switchMap } from 'rxjs';
 import { Articulo } from '../../models/articulo';
 import { ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
+import { TipoReporte } from '../../models/moderacion';
 import { AccionesArticulo } from '../../shared/acciones-articulo/acciones-articulo';
 import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
+import { ReportDialog, UsuarioReporteTarget } from '../report-dialog/report-dialog';
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
 import { ValoracionesService } from '../../services/valoraciones.service';
@@ -28,7 +30,7 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 
 @Component({
   selector: 'app-perfil',
-  imports: [RouterLink, AccionesArticulo, EstadoBadge],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
@@ -41,6 +43,9 @@ export class Perfil {
   readonly esPropio = this.route.snapshot.data['propio'] === true;
 
   readonly pestana = signal<Pestana>('armario');
+  readonly reportDialogOpen = signal(false);
+  readonly reportSuccess = signal(false);
+  readonly reportSuccessMessage = signal('');
 
   private readonly datos = toSignal(
     this.esPropio
@@ -83,6 +88,22 @@ export class Perfil {
 
   /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
   readonly media = computed(() => mediaValoraciones(this.valoraciones()));
+
+  // feature/reportes has no public GET /usuarios/:id; do not show mock profile data as real.
+  // Las valoraciones sí vienen del back, así que la media y el número se pasan.
+  readonly reportUserTarget = computed<UsuarioReporteTarget | null>(() => {
+    const user = this.usuario();
+    if (!user) {
+      return null;
+    }
+    return {
+      id: user.id,
+      username: null,
+      foto: null,
+      valoracion: this.media(),
+      numValoraciones: this.numValoraciones(),
+    };
+  });
 
   /** Reparto de puntuaciones 5→1 para el resumen. */
   readonly resumen = computed(() => {
@@ -147,6 +168,24 @@ export class Perfil {
 
   quitarArticulo(id: number): void {
     this.articulos.update((lista) => lista.filter((a) => a.id !== id));
+  }
+
+  protected openUserReport(): void {
+    if (this.esPropio || !this.reportUserTarget()) {
+      return;
+    }
+    this.reportSuccess.set(false);
+    this.reportDialogOpen.set(true);
+  }
+
+  protected onReportSubmitted(type: TipoReporte): void {
+    this.reportDialogOpen.set(false);
+    this.reportSuccessMessage.set(
+      type === 'usuario'
+        ? 'Tu reporte del usuario se ha enviado correctamente.'
+        : 'Tu reporte del artículo se ha enviado correctamente.',
+    );
+    this.reportSuccess.set(true);
   }
 
   private cargar(usuario: Usuario, articulos$: ReturnType<PerfilService['getMisArticulos']>) {

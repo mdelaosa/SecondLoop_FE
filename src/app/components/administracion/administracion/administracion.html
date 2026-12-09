@@ -1,0 +1,123 @@
+<div class="administration-layout">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <a class="brand-link" routerLink="/" aria-label="SecondLoop, ir a inicio">
+      <app-brand />
+    </a>
+
+    <button
+      class="mobile-menu-toggle"
+      type="button"
+      [attr.aria-label]="
+        mobileMenuOpen() ? 'Cerrar menú de administración' : 'Abrir menú de administración'
+      "
+      [attr.aria-expanded]="mobileMenuOpen()"
+      (click)="toggleMobileMenu()"
+    >
+      <span class="hamburger-icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </span>
+    </button>
+
+    <div class="sidebar-content" [class.mobile-menu-open]="mobileMenuOpen()">
+      <p class="sidebar-group">Administración</p>
+      <nav class="sidebar-nav" aria-label="Administración">
+        <a
+          routerLink="/administracion"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileMenu()"
+        >
+          <img src="/assets/administracion/nav-resumen.svg" alt="" />
+          <span>Resumen</span>
+        </a>
+        <a
+          routerLink="/administracion/usuarios"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileMenu()"
+        >
+          <img src="/assets/administracion/nav-usuarios.svg" alt="" />
+          <span>Usuarios</span>
+        </a>
+        <a
+          routerLink="/administracion/categorias"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileMenu()"
+        >
+          <img src="/assets/administracion/nav-categorias.svg" alt="" />
+          <span>Categorías</span>
+        </a>
+      </nav>
+
+      <p class="sidebar-group moderation-group">Moderación</p>
+      <nav class="sidebar-nav" aria-label="Moderación">
+        <a
+          routerLink="/administracion/reportes"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileMenu()"
+        >
+          <img src="/assets/administracion/nav-reportes.svg" alt="" />
+          <span>Reportes</span>
+          @if (pendingReportCount() !== null) {
+            <span class="pending-count">{{ pendingReportCount() }}</span>
+          } @else if (pendingCountError()) {
+            <span
+              class="pending-count pending-count--error"
+              aria-label="No se pudo cargar el contador de reportes"
+              title="No se pudo cargar el contador de reportes"
+              >!</span
+            >
+          } @else {
+            <span
+              class="pending-count pending-count--loading"
+              aria-label="Cargando el contador de reportes"
+              >…</span
+            >
+          }
+        </a>
+        <a
+          routerLink="/administracion/historial"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileMenu()"
+        >
+          <img src="/assets/administracion/nav-historial.svg" alt="" />
+          <span>Historial</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="account">
+          <span class="avatar" aria-hidden="true">{{ accountInitials() }}</span>
+          <span class="account-copy">
+            <strong>{{ accountName() }}</strong>
+            <small>Administrador</small>
+          </span>
+          <button
+            class="more-button"
+            type="button"
+            aria-label="Abrir opciones de cuenta"
+            [attr.aria-expanded]="userMenuOpen()"
+            (click)="toggleUserMenu()"
+          >
+            <img src="/assets/moderacion/mas-opciones.svg" alt="" />
+          </button>
+          @if (userMenuOpen()) {
+            <div class="account-menu" role="menu">
+              <button type="button" role="menuitem" (click)="logout()">Desconectarse</button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+</div>

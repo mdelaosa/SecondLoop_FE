@@ -31,6 +31,8 @@ export interface Articulo {
   vendedor_foto: string | null;
   /** Provincia del vendedor (usuarios.localizacion). */
   localizacion: string;
+  /** Código postal del vendedor. */
+  codigo_postal?: string;
   fotos: Foto[];
   // La valoración del vendedor no viene aquí: el detalle la calcula en el front con
   // GET /api/valoraciones/usuarios/:vendedor_id, igual que el perfil.

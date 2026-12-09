@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.zona {
+  position: relative;
+  height: 100%;
+
+  &__mapa {
+    height: 100%;
+    background: #e7ece6;
+
+    &.is-oculto {
+      display: none;
+    }
+  }
+
+  &__estado,
+  &__error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0 18px;
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  &__estado {
+    color: #555652;
+  }
+
+  &__error {
+    color: #b3261e;
+  }
+}
+
+// Los controles los arma Leaflet; desde acá solo se les da aire.
+:host ::ng-deep .leaflet-control-attribution {
+  font-size: 10px;
+}
