@@ -1,12 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../../config';
 import { ArticuloPerfil, UsuarioPropio, UsuarioPublico } from './perfil.models';
 
-interface RespuestaPerfil {
+interface RespuestaPerfil<T> {
   message: string;
-  usuario: UsuarioPropio;
+  usuario: T;
 }
 
 interface RespuestaArticulosUsuario {
@@ -25,18 +25,18 @@ export class PerfilService {
   /** GET /api/usuarios/perfil (con token) → { message, usuario }. */
   getPerfilPropio(): Observable<UsuarioPropio> {
     return this.http
-      .get<RespuestaPerfil>(`${API_BASE_URL}/usuarios/perfil`)
+      .get<RespuestaPerfil<UsuarioPropio>>(`${API_BASE_URL}/usuarios/perfil`)
       .pipe(map(({ usuario }) => usuario));
   }
 
   /**
-   * PENDIENTE EN EL BACK: no existe GET /api/usuarios/:id (perfil público).
-   * Mientras tanto solo se conoce el id: el resto de campos van a null y la vista
-   * muestra textos genéricos en lugar de datos inventados.
-   * Cuando exista, sustituir por la llamada y extraer `usuario` con map().
+   * GET /api/usuarios/:id → { message, usuario }. Ruta pública con solo los datos
+   * públicos; 404 si el usuario no existe o está desactivado.
    */
   getUsuario(id: number): Observable<UsuarioPublico> {
-    return of({ id, username: null, foto: null, localizacion: null, creado_en: null });
+    return this.http
+      .get<RespuestaPerfil<UsuarioPublico>>(`${API_BASE_URL}/usuarios/${id}`)
+      .pipe(map(({ usuario }) => usuario));
   }
 
   /** GET /api/articulos/propios (con token) → array con todos los estados y sus fotos. */

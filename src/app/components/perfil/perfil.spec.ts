@@ -7,7 +7,15 @@ import { API_BASE_URL } from '../../config';
 import { vi } from 'vitest';
 import { ReportesApiService } from '../../services/reportes-api.service';
 import { Perfil } from './perfil';
-import { ArticuloPerfil, UsuarioPropio, Valoracion } from './perfil.models';
+import { ArticuloPerfil, UsuarioPropio, UsuarioPublico, Valoracion } from './perfil.models';
+
+const usuarioPublico: UsuarioPublico = {
+  id: 2,
+  username: 'mario.r',
+  foto: null,
+  localizacion: 'Sevilla',
+  creado_en: '2024-05-02T10:00:00Z',
+};
 
 const usuarioPropio: UsuarioPropio = {
   id: 1,
@@ -49,6 +57,7 @@ function responderPerfil(propio: boolean) {
     http.expectOne(`${API_BASE_URL}/usuarios/perfil`).flush({ message: 'ok', usuario: usuarioPropio });
     http.expectOne(`${API_BASE_URL}/articulos/propios`).flush(articulos());
   } else {
+    http.expectOne(`${API_BASE_URL}/usuarios/2`).flush({ message: 'ok', usuario: usuarioPublico });
     http
       .expectOne(`${API_BASE_URL}/usuarios/2/articulos`)
       .flush({ message: 'ok', articulos: articulosDeUsuario() });
@@ -126,6 +135,9 @@ describe('Perfil', () => {
     expect(el.textContent).not.toContain('@');
     expect(el.textContent).not.toContain('Editar perfil');
     expect(el.textContent).toContain('Reportar usuario');
+    expect(el.querySelector('.hero__nombre')?.textContent).toContain('mario.r');
+    expect(el.textContent).toContain('Sevilla');
+    expect(el.textContent).toContain('En SecondLoop desde 2024');
   });
 
   it('perfil propio: menú de tres puntos solo en BORRADOR y PUBLICADO; en el público, ninguno', () => {
@@ -235,9 +247,9 @@ describe('Perfil: errores del back', () => {
   it('perfil público de un usuario que no existe (404)', () => {
     const { fixture, http } = crearSinResponder(false);
     http
-      .expectOne(`${API_BASE_URL}/usuarios/2/articulos`)
+      .expectOne(`${API_BASE_URL}/usuarios/2`)
       .flush({ message: 'Usuario no encontrado' }, { status: 404, statusText: 'Not Found' });
-    http.expectOne(`${API_BASE_URL}/valoraciones/usuarios/2`);
+    http.expectNone(`${API_BASE_URL}/usuarios/2/articulos`);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Este usuario no existe');
   });

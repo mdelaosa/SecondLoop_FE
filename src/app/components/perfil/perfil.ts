@@ -82,13 +82,10 @@ export class Perfil {
     this.esPropio ? (this.usuario() as UsuarioPropio | undefined) : undefined,
   );
 
-  /** Nombre visible; genérico mientras el back no dé los datos del perfil público. */
-  readonly nombreVisible = computed(() => this.usuario()?.username ?? 'Usuario de SecondLoop');
-
   readonly nombreCorto = computed(() => {
     const u = this.usuario();
     if (!u) return '';
-    return this.usuarioPropio()?.nombre ?? u.username?.split(' ')[0] ?? 'este usuario';
+    return this.usuarioPropio()?.nombre ?? u.username.split(' ')[0];
   });
 
   private readonly puntuaciones = computed(() => puntuaciones(this.valoraciones()));
@@ -98,8 +95,6 @@ export class Perfil {
   /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
   readonly media = computed(() => mediaValoraciones(this.valoraciones()));
 
-  // El back no tiene GET /usuarios/:id: username y foto pueden ser null (no se inventan).
-  // Las valoraciones sí vienen del back, así que la media y el número se pasan.
   readonly reportUserTarget = computed<UsuarioReporteTarget | null>(() => {
     const user = this.usuario();
     if (!user) {

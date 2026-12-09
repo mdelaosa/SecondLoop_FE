@@ -9,19 +9,16 @@ export type { Valoracion } from '../../models/valoracion';
  */
 export interface UsuarioPublico {
   id: number;
-  /** null mientras el back no tenga GET /api/usuarios/:id (ver PerfilService.getUsuario). */
-  username: string | null;
+  username: string;
   foto: string | null;
   /** Provincia del usuario; puede faltar en la tabla. */
   localizacion: string | null;
-  /** Fecha ISO; null mientras el back no tenga GET /api/usuarios/:id. */
-  creado_en: string | null;
+  /** Fecha ISO. */
+  creado_en: string;
 }
 
 /** Datos extra que solo ve el propio usuario (GET /api/usuarios/perfil). */
 export interface UsuarioPropio extends UsuarioPublico {
-  username: string;
-  creado_en: string;
   nombre: string;
   apellidos: string;
   email: string;
