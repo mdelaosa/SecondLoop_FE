@@ -32,10 +32,7 @@ export class Login {
     try {
       response = await this.ServicioAuth.loginUsuario(formValue.email, formValue.password);
     } catch (error) {
-      this.mensajeError =
-        error instanceof HttpErrorResponse && error.status === 401
-          ? 'Email o contraseña incorrectos'
-          : 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+      this.mensajeError = this.obtenerMensajeErrorLogin(error);
       return;
     }
 
@@ -54,6 +51,17 @@ export class Login {
       this.session.logout();
       this.mensajeError = 'No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.';
     }
+  }
+
+  private obtenerMensajeErrorLogin(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
+      return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+    }
+
+    const mensajeBack: unknown = error.error?.message;
+    return mensajeBack === 'Usuario desactivado'
+      ? 'Esta cuenta está desactivada y no puede iniciar sesión.'
+      : 'Email o contraseña incorrectos';
   }
 }
 
