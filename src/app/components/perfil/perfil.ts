@@ -1,12 +1,17 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, map, switchMap } from 'rxjs';
-import { ETIQUETA_ESTADO_ARTICULO, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
+import { Articulo } from '../../models/articulo';
+import { ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
 import { TipoReporte } from '../../models/moderacion';
+import { AccionesArticulo } from '../../shared/acciones-articulo/acciones-articulo';
+import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
 import { ReportDialog, UsuarioReporteTarget } from '../report-dialog/report-dialog';
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
+import { ValoracionesService } from '../../services/valoraciones.service';
+import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
 type Pestana = 'armario' | 'valoraciones';
 
@@ -25,13 +30,14 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 
 @Component({
   selector: 'app-perfil',
-  imports: [RouterLink, ReportDialog],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
 export class Perfil {
   private readonly route = inject(ActivatedRoute);
   private readonly perfilService = inject(PerfilService);
+  private readonly valoracionesService = inject(ValoracionesService);
 
   /** true en /perfil, false en /usuarios/:id (definido en app.routes.ts). */
   readonly esPropio = this.route.snapshot.data['propio'] === true;
@@ -51,13 +57,18 @@ export class Perfil {
           switchMap((id) =>
             this.perfilService
               .getUsuario(id)
-              .pipe(switchMap((usuario) => this.cargar(usuario, this.perfilService.getArticulosPublicados(id)))),
+              .pipe(
+                switchMap((usuario) =>
+                  this.cargar(usuario, this.perfilService.getArticulosPublicados(id)),
+                ),
+              ),
           ),
         ),
   );
 
   readonly usuario = computed(() => this.datos()?.usuario);
-  readonly articulos = computed(() => this.datos()?.articulos ?? []);
+  /** Copia editable: las acciones del propietario la actualizan sin recargar la lista. */
+  readonly articulos = linkedSignal(() => this.datos()?.articulos ?? []);
   readonly valoraciones = computed(() => this.datos()?.valoraciones ?? []);
 
   /** Solo existe en el perfil propio; nunca se pide en el público. */
@@ -71,12 +82,15 @@ export class Perfil {
     return this.usuarioPropio()?.nombre ?? u.username.split(' ')[0];
   });
 
-  /** Puntuaciones como número: el back manda el DECIMAL como texto ("5.00"). */
-  private readonly puntuaciones = computed(() => this.valoraciones().map((v) => Number(v.puntuacion)));
+  private readonly puntuaciones = computed(() => puntuaciones(this.valoraciones()));
 
   readonly numValoraciones = computed(() => this.puntuaciones().length);
 
+  /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
+  readonly media = computed(() => mediaValoraciones(this.valoraciones()));
+
   // feature/reportes has no public GET /usuarios/:id; do not show mock profile data as real.
+  // Las valoraciones sí vienen del back, así que la media y el número se pasan.
   readonly reportUserTarget = computed<UsuarioReporteTarget | null>(() => {
     const user = this.usuario();
     if (!user) {
@@ -86,15 +100,9 @@ export class Perfil {
       id: user.id,
       username: null,
       foto: null,
-      valoracion: null,
-      numValoraciones: 0,
+      valoracion: this.media(),
+      numValoraciones: this.numValoraciones(),
     };
-  });
-
-  /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
-  readonly media = computed(() => {
-    const p = this.puntuaciones();
-    return p.length ? p.reduce((suma, n) => suma + n, 0) / p.length : null;
   });
 
   /** Reparto de puntuaciones 5→1 para el resumen. */
@@ -107,7 +115,6 @@ export class Perfil {
     });
   });
 
-  readonly etiquetaEstado = ETIQUETA_ESTADO_ARTICULO;
   readonly etiquetaGenero = ETIQUETA_GENERO;
   readonly etiquetaTalla = ETIQUETA_TALLA;
 
@@ -121,7 +128,7 @@ export class Perfil {
   }
 
   formatoNota(nota: number): string {
-    return nota.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return formatearNota(nota);
   }
 
   anio(fechaIso: string): number {
@@ -129,7 +136,11 @@ export class Perfil {
   }
 
   fecha(fechaIso: string): string {
-    return new Date(fechaIso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(fechaIso).toLocaleDateString('es-ES', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   precio(precio: number | string): string {
@@ -143,6 +154,20 @@ export class Perfil {
   estrellas(puntuacion: number | string): string {
     const n = Math.round(Number(puntuacion));
     return '★'.repeat(n) + '☆'.repeat(5 - n);
+  }
+
+  /**
+   * Sustituye el artículo por el que devuelve el PATCH. Se mezcla con el actual por si
+   * la respuesta no trae los campos del listado (fotos, categoría).
+   */
+  actualizarArticulo(actualizado: Articulo): void {
+    this.articulos.update((lista) =>
+      lista.map((a) => (a.id === actualizado.id ? { ...a, ...actualizado } : a)),
+    );
+  }
+
+  quitarArticulo(id: number): void {
+    this.articulos.update((lista) => lista.filter((a) => a.id !== id));
   }
 
   protected openUserReport(): void {
@@ -166,7 +191,9 @@ export class Perfil {
   private cargar(usuario: Usuario, articulos$: ReturnType<PerfilService['getMisArticulos']>) {
     return forkJoin({
       articulos: articulos$,
-      valoraciones: this.perfilService.getValoraciones(usuario.id),
-    }).pipe(map(({ articulos, valoraciones }): DatosPerfil => ({ usuario, articulos, valoraciones })));
+      valoraciones: this.valoracionesService.getDeUsuario(usuario.id),
+    }).pipe(
+      map(({ articulos, valoraciones }): DatosPerfil => ({ usuario, articulos, valoraciones })),
+    );
   }
 }

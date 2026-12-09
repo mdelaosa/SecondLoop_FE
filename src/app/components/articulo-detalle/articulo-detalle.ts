@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Articulo } from '../../models/articulo';
 import { ArticulosApiService } from '../../services/articulos-api.service';
+import { AuthService } from '../../services/auth.service';
 import { ArticuloGaleria } from './galeria/articulo-galeria';
 import { ArticuloInfo } from './info/articulo-info';
 import { ArticuloSobre } from './sobre/articulo-sobre';
@@ -17,6 +18,8 @@ import { ArticuloSobre } from './sobre/articulo-sobre';
 })
 export class ArticuloDetalle {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly articulosApi = inject(ArticulosApiService);
 
   protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => Number(p.get('id')))), {
@@ -26,6 +29,12 @@ export class ArticuloDetalle {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly imagenes = computed(() => this.articulo()?.fotos.map((foto) => foto.imagen) ?? []);
+
+  /** Solo decide qué se pinta; quién puede hacer qué lo valida el back. */
+  protected readonly esPropio = computed(() => {
+    const usuarioId = this.auth.usuarioId();
+    return usuarioId !== null && this.articulo()?.vendedor_id === usuarioId;
+  });
 
   constructor() {
     effect((onCleanup) => {
@@ -58,4 +67,12 @@ export class ArticuloDetalle {
     });
   }
 
+  /** Sustituye el artículo por el que devuelve el PATCH, conservando lo que no traiga. */
+  protected actualizarArticulo(actualizado: Articulo): void {
+    this.articulo.update((actual) => (actual ? { ...actual, ...actualizado } : actualizado));
+  }
+
+  protected articuloEliminado(): void {
+    this.router.navigate(['/perfil']);
+  }
 }

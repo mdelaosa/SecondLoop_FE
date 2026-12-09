@@ -104,28 +104,37 @@
 
         <div class="grid">
           @for (a of articulos(); track a.id) {
-            <a class="card" [routerLink]="['/articulo', a.id]">
-              <div class="card__foto">
-                @if (fotoPrincipal(a); as foto) {
-                  <img [src]="foto" [alt]="a.titulo" />
-                } @else {
-                  <span class="card__sin-foto">Sin fotos</span>
-                }
-                @if (esPropio) {
-                  <span class="badge" [class]="'badge--' + a.estado.toLowerCase()">
-                    {{ etiquetaEstado[a.estado] }}
-                  </span>
-                }
-              </div>
-              <div class="card__info">
-                @if (a.marca) {
-                  <p class="card__marca">{{ a.marca }}</p>
-                }
-                <p class="card__titulo">{{ a.titulo }}</p>
-                <p class="card__meta">{{ etiquetaTalla[a.talla] }} · {{ etiquetaGenero[a.genero] }}</p>
-                <p class="card__precio">{{ precio(a.precio) }}</p>
-              </div>
-            </a>
+            <div class="tarjeta">
+              <a class="card" [routerLink]="['/articulo', a.id]">
+                <div class="card__foto">
+                  @if (fotoPrincipal(a); as foto) {
+                    <img [src]="foto" [alt]="a.titulo" />
+                  } @else {
+                    <span class="card__sin-foto">Sin fotos</span>
+                  }
+                  @if (esPropio) {
+                    <app-estado-badge class="card__estado" [estado]="a.estado" />
+                  }
+                </div>
+                <div class="card__info">
+                  @if (a.marca) {
+                    <p class="card__marca">{{ a.marca }}</p>
+                  }
+                  <p class="card__titulo">{{ a.titulo }}</p>
+                  <p class="card__meta">{{ etiquetaTalla[a.talla] }} · {{ etiquetaGenero[a.genero] }}</p>
+                  <p class="card__precio">{{ precio(a.precio) }}</p>
+                </div>
+              </a>
+              @if (esPropio) {
+                <!-- Fuera del enlace: un botón dentro de <a> no es HTML válido -->
+                <app-acciones-articulo
+                  class="tarjeta__acciones"
+                  [articulo]="a"
+                  (articuloActualizado)="actualizarArticulo($event)"
+                  (articuloEliminado)="quitarArticulo($event)"
+                />
+              }
+            </div>
           } @empty {
             <p class="vacio">Todavía no hay prendas en este armario.</p>
           }
