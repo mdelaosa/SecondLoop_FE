@@ -19,6 +19,8 @@ function responderValoraciones(vendedorId: number, notas: string[]): void {
     creado_en: '2026-01-01T00:00:00Z',
     receptor_id: vendedorId,
     emisor_id: 10 + i,
+    emisor_username: `usuario${10 + i}`,
+    emisor_foto: null,
   }));
   TestBed.inject(HttpTestingController)
     .expectOne(`${API_BASE_URL}/valoraciones/usuarios/${vendedorId}`)

@@ -8,6 +8,8 @@ const v = (puntuacion: number | string): Valoracion => ({
   creado_en: '2026-01-01T00:00:00Z',
   receptor_id: 1,
   emisor_id: 2,
+  emisor_username: 'paula.n',
+  emisor_foto: null,
 });
 
 describe('mediaValoraciones', () => {

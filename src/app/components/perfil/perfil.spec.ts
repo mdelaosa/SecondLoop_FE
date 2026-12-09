@@ -11,6 +11,8 @@ import { Valoracion } from './perfil.models';
 function valoraciones(receptor_id: number): Valoracion[] {
   const v = (id: number, puntuacion: string, creado_en: string, emisor_id: number | null) => ({
     id, puntuacion, comentario: null, creado_en, receptor_id, emisor_id,
+    emisor_username: emisor_id === null ? null : `usuario${emisor_id}`,
+    emisor_foto: null,
   });
   return [
     v(1, '4.00', '2026-09-18T09:00:00Z', 5),
