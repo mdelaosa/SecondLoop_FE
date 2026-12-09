@@ -2,8 +2,23 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config';
-import { EstadoDestino } from '../models/acciones-articulo';
-import { Articulo } from '../models/articulo';
+import { EstadoDestino, EstadoGuardado } from '../models/acciones-articulo';
+import { Articulo, Foto } from '../models/articulo';
+import { EstadoConservacion, Genero, Talla } from '../models/enums';
+
+/** Campos de texto de un artículo al crearlo o editarlo. */
+export interface DatosArticulo {
+  titulo: string;
+  descripcion: string;
+  precio: number;
+  categoria_id: number;
+  genero: Genero;
+  talla: Talla;
+  estado_conservacion: EstadoConservacion;
+  marca: string | null;
+  /** Nunca otro estado desde el formulario. */
+  estado: EstadoGuardado;
+}
 
 /**
  * Acciones del propietario sobre sus artículos.
@@ -31,9 +46,19 @@ export class ArticulosService {
     return this.http.post<Articulo>(this.baseUrl, datos);
   }
 
-  /** PUT /api/articulos/:id (multipart/form-data). */
-  editar(id: number, datos: FormData): Observable<Articulo> {
+  /** PUT /api/articulos/:id. Solo JSON: esta ruta del back no pasa por Multer. */
+  editar(id: number, datos: DatosArticulo): Observable<Articulo> {
     return this.http.put<Articulo>(`${this.baseUrl}/${id}`, datos);
+  }
+
+  /** POST /api/articulos/:id/fotos (multipart, campo `imagenes`) → 201 con las fotos. */
+  anadirFotos(id: number, datos: FormData): Observable<Foto[]> {
+    return this.http.post<Foto[]>(`${this.baseUrl}/${id}/fotos`, datos);
+  }
+
+  /** DELETE /api/articulos/:id/fotos/:idFoto → { fotoId }. */
+  eliminarFoto(id: number, idFoto: number): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/${id}/fotos/${idFoto}`);
   }
 
   /** DELETE /api/articulos/:id → 200/204. 409 si el artículo tiene reportes. */

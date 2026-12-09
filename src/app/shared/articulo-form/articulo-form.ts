@@ -18,7 +18,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { Observable, concat, finalize, last, switchMap } from 'rxjs';
 import { EstadoGuardado, puedeEditar } from '../../models/acciones-articulo';
 import { Articulo, Foto } from '../../models/articulo';
 import {
@@ -29,17 +29,22 @@ import {
   Genero,
   Talla,
 } from '../../models/enums';
-import { ArticulosService } from '../../services/articulos.service';
+import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ArticulosService, DatosArticulo } from '../../services/articulos.service';
 import { Categoria, CategoriasService } from '../../services/categorias.service';
 
 /**
- * PENDIENTE DE CONFIRMAR CON EL BACK (Patricia):
- * - nombre del campo de Multer para las fotos,
- * - número máximo de fotos,
- * - si fotos y artículo van en la misma llamada (lo que se asume aquí) o en dos.
+ * Contrato del back (SecondLoop_BE, develop):
+ * - Crear: POST /articulos en multipart; datos y fotos en la misma llamada.
+ * - Editar: PUT /articulos/:id solo en JSON; las fotos van aparte con
+ *   POST /articulos/:id/fotos y DELETE /articulos/:id/fotos/:idFoto.
+ * - Multer: campo `imagenes`, JPG/PNG/WEBP, 5 MB por archivo.
+ * El back no limita el número de fotos: MAX_FOTOS es decisión del front (pendiente de confirmar).
  */
-export const CAMPO_FOTOS = 'fotos';
+export const CAMPO_FOTOS = 'imagenes';
 export const MAX_FOTOS = 5;
+export const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+const TAMANO_MAX_FOTO = 5 * 1024 * 1024;
 
 const TALLAS = Object.keys(ETIQUETA_TALLA) as Talla[];
 const GENEROS = Object.keys(ETIQUETA_GENERO) as Genero[];
@@ -68,6 +73,7 @@ interface FotoNueva {
 })
 export class ArticuloForm implements OnInit {
   private readonly articulosService = inject(ArticulosService);
+  private readonly articulosApi = inject(ArticulosApiService);
   private readonly categoriasService = inject(CategoriasService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -97,7 +103,11 @@ export class ArticuloForm implements OnInit {
     const articulo = this.articulo();
     return !!articulo && !puedeEditar(articulo.estado);
   });
-  protected readonly fotosExistentes = computed<Foto[]>(() => this.articulo()?.fotos ?? []);
+  /** Fotos ya guardadas que el usuario ha quitado; se borran al guardar. */
+  protected readonly fotosQuitadas = signal<number[]>([]);
+  protected readonly fotosExistentes = computed<Foto[]>(() =>
+    (this.articulo()?.fotos ?? []).filter((foto) => !this.fotosQuitadas().includes(foto.id)),
+  );
   protected readonly totalFotos = computed(
     () => this.fotosExistentes().length + this.fotosNuevas().length,
   );
@@ -161,9 +171,11 @@ export class ArticuloForm implements OnInit {
     input.value = '';
     this.errorFotos.set(null);
 
-    const imagenes = archivos.filter((archivo) => archivo.type.startsWith('image/'));
+    const imagenes = archivos.filter(
+      (archivo) => TIPOS_FOTO.includes(archivo.type) && archivo.size <= TAMANO_MAX_FOTO,
+    );
     if (imagenes.length < archivos.length) {
-      this.errorFotos.set('Solo se admiten imágenes.');
+      this.errorFotos.set('Solo se admiten imágenes JPG, PNG o WEBP de hasta 5 MB.');
     }
 
     const hueco = MAX_FOTOS - this.totalFotos();
@@ -180,6 +192,11 @@ export class ArticuloForm implements OnInit {
   protected quitarFoto(foto: FotoNueva): void {
     URL.revokeObjectURL(foto.url);
     this.fotosNuevas.update((lista) => lista.filter((f) => f !== foto));
+    this.errorFotos.set(null);
+  }
+
+  protected quitarFotoExistente(foto: Foto): void {
+    this.fotosQuitadas.update((ids) => [...ids, foto.id]);
     this.errorFotos.set(null);
   }
 
@@ -211,10 +228,9 @@ export class ArticuloForm implements OnInit {
     }
 
     const articulo = this.articulo();
-    const datos = this.construirFormData(estado);
     const peticion$ = articulo
-      ? this.articulosService.editar(articulo.id, datos)
-      : this.articulosService.crear(datos);
+      ? this.editar(articulo.id, estado)
+      : this.articulosService.crear(this.construirFormData(estado));
 
     this.enviando.set(estado);
     peticion$
@@ -228,22 +244,51 @@ export class ArticuloForm implements OnInit {
       });
   }
 
-  private construirFormData(estado: EstadoGuardado): FormData {
-    const valores = this.form.getRawValue();
-    const datos = new FormData();
-    datos.append('titulo', valores.titulo.trim());
-    datos.append('descripcion', valores.descripcion.trim());
-    datos.append('precio', String(valores.precio));
-    datos.append('categoria_id', String(valores.categoria_id));
-    datos.append('genero', valores.genero!);
-    datos.append('talla', valores.talla!);
-    datos.append('estado_conservacion', valores.estado_conservacion!);
-    const marca = valores.marca.trim();
-    if (marca) {
-      datos.append('marca', marca);
+  /** PUT con los datos, luego borra y sube fotos, y devuelve el artículo ya actualizado. */
+  private editar(id: number, estado: EstadoGuardado): Observable<Articulo> {
+    const pasos: Observable<unknown>[] = [
+      this.articulosService.editar(id, this.datosArticulo(estado)),
+      ...this.fotosQuitadas().map((idFoto) => this.articulosService.eliminarFoto(id, idFoto)),
+    ];
+    if (this.fotosNuevas().length > 0) {
+      pasos.push(this.articulosService.anadirFotos(id, this.fotosFormData()));
     }
-    // Solo BORRADOR o PUBLICADO: lo garantiza el tipo EstadoGuardado.
-    datos.append('estado', estado);
+    // En orden: si falla un paso, no se siguen tocando las fotos.
+    return concat(...pasos).pipe(
+      last(),
+      switchMap(() => this.articulosApi.obtenerPorId(id)),
+    );
+  }
+
+  private datosArticulo(estado: EstadoGuardado): DatosArticulo {
+    const valores = this.form.getRawValue();
+    return {
+      titulo: valores.titulo.trim(),
+      descripcion: valores.descripcion.trim(),
+      precio: Number(valores.precio),
+      categoria_id: valores.categoria_id!,
+      genero: valores.genero!,
+      talla: valores.talla!,
+      estado_conservacion: valores.estado_conservacion!,
+      marca: valores.marca.trim() || null,
+      // Solo BORRADOR o PUBLICADO: lo garantiza el tipo EstadoGuardado.
+      estado,
+    };
+  }
+
+  /** Crear: datos y fotos en la misma llamada multipart. */
+  private construirFormData(estado: EstadoGuardado): FormData {
+    const datos = this.fotosFormData();
+    for (const [campo, valor] of Object.entries(this.datosArticulo(estado))) {
+      if (valor !== null) {
+        datos.append(campo, String(valor));
+      }
+    }
+    return datos;
+  }
+
+  private fotosFormData(): FormData {
+    const datos = new FormData();
     for (const foto of this.fotosNuevas()) {
       datos.append(CAMPO_FOTOS, foto.archivo, foto.archivo.name);
     }

@@ -36,6 +36,17 @@
               @for (foto of fotosExistentes(); track foto.id) {
                 <li class="fotos__item">
                   <img [src]="foto.imagen" alt="" />
+                  @if (!bloqueado()) {
+                    <button
+                      type="button"
+                      class="fotos__quitar"
+                      aria-label="Quitar foto"
+                      [disabled]="enviando()"
+                      (click)="quitarFotoExistente(foto)"
+                    >
+                      ×
+                    </button>
+                  }
                 </li>
               }
               @for (foto of fotosNuevas(); track foto.url) {
@@ -59,7 +70,7 @@
               <input
                 class="subir__input"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 multiple
                 [disabled]="!!enviando()"
                 (change)="anadirFotos($event)"

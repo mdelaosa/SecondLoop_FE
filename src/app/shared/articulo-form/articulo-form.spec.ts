@@ -122,6 +122,7 @@ describe('ArticuloForm', () => {
     expect(datos.get('categoria_id')).toBe('1');
     expect(datos.get('precio')).toBe('12.5');
     expect(datos.has('marca')).toBe(false);
+    expect(CAMPO_FOTOS).toBe('imagenes');
     expect(datos.getAll(CAMPO_FOTOS)).toEqual([]);
     peticion.flush({ ...ARTICULO, id: 9 });
 
@@ -146,10 +147,48 @@ describe('ArticuloForm', () => {
     expect(el.querySelector('h2')!.textContent).toContain('Edita tu prenda');
 
     boton('Publicar').click();
-    const peticion = http.expectOne(`${API_BASE_URL}/articulos/7`);
-    expect(peticion.request.method).toBe('PUT');
-    expect((peticion.request.body as FormData).get('estado')).toBe('PUBLICADO');
+    const peticion = http.expectOne({ method: 'PUT', url: `${API_BASE_URL}/articulos/7` });
+    // El PUT del back no pasa por Multer: tiene que ir en JSON.
+    expect(peticion.request.body).toEqual({
+      titulo: 'Abrigo de lana',
+      descripcion: 'Muy calentito',
+      precio: 38,
+      categoria_id: 2,
+      genero: 'M',
+      talla: 'M',
+      estado_conservacion: 'COMO_NUEVO',
+      marca: null,
+      estado: 'PUBLICADO',
+    });
     peticion.flush({ ...ARTICULO, estado: 'PUBLICADO' });
+    http
+      .expectOne({ method: 'GET', url: `${API_BASE_URL}/articulos/7` })
+      .flush({ ...ARTICULO, estado: 'PUBLICADO' });
+  });
+
+  it('al editar, borra las fotos quitadas y sube las nuevas en su propia ruta', async () => {
+    await crear(ARTICULO);
+    const guardado = vi.fn();
+    fixture.componentInstance.guardado.subscribe(guardado);
+
+    el.querySelector<HTMLButtonElement>('[aria-label="Quitar foto"]')!.click();
+    const archivo = new File(['x'], 'nueva.png', { type: 'image/png' });
+    const input = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [archivo] });
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    boton('Guardar borrador').click();
+    http.expectOne({ method: 'PUT', url: `${API_BASE_URL}/articulos/7` }).flush(ARTICULO);
+    http.expectOne({ method: 'DELETE', url: `${API_BASE_URL}/articulos/7/fotos/1` }).flush({
+      fotoId: 1,
+    });
+    const subida = http.expectOne({ method: 'POST', url: `${API_BASE_URL}/articulos/7/fotos` });
+    expect((subida.request.body as FormData).getAll('imagenes')).toHaveLength(1);
+    subida.flush([{ id: 2, imagen: 'http://localhost:3000/images/2.png' }]);
+    http.expectOne({ method: 'GET', url: `${API_BASE_URL}/articulos/7` }).flush(ARTICULO);
+
+    expect(guardado).toHaveBeenCalled();
   });
 
   for (const estado of ['EN_REVISION', 'RETIRADO', 'VENDIDO'] as EstadoArticulo[]) {
