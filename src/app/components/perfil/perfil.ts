@@ -1,7 +1,7 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, map, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { Articulo } from '../../models/articulo';
 import { ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
 import { TipoReporte } from '../../models/moderacion';
@@ -49,24 +49,28 @@ export class Perfil {
   readonly reportSuccess = signal(false);
   readonly reportSuccessMessage = signal('');
 
-  private readonly datos = toSignal(
+  /** undefined mientras carga; null si el back falla o el usuario no existe. */
+  private readonly datos = toSignal<DatosPerfil | null>(
     this.esPropio
-      ? this.perfilService
-          .getPerfilPropio()
-          .pipe(switchMap((usuario) => this.cargar(usuario, this.perfilService.getMisArticulos())))
+      ? this.perfilService.getPerfilPropio().pipe(
+          switchMap((usuario) => this.cargar(usuario, this.perfilService.getMisArticulos())),
+          catchError(() => of(null)),
+        )
       : this.route.paramMap.pipe(
           map((params) => Number(params.get('id'))),
           switchMap((id) =>
-            this.perfilService
-              .getUsuario(id)
-              .pipe(
-                switchMap((usuario) =>
-                  this.cargar(usuario, this.perfilService.getArticulosPublicados(id)),
-                ),
+            this.perfilService.getUsuario(id).pipe(
+              switchMap((usuario) =>
+                this.cargar(usuario, this.perfilService.getArticulosPublicados(id)),
               ),
+              catchError(() => of(null)),
+            ),
           ),
         ),
   );
+
+  readonly cargando = computed(() => this.datos() === undefined);
+  readonly error = computed(() => this.datos() === null);
 
   readonly usuario = computed(() => this.datos()?.usuario);
   /** Copia editable: las acciones del propietario la actualizan sin recargar la lista. */
@@ -78,10 +82,13 @@ export class Perfil {
     this.esPropio ? (this.usuario() as UsuarioPropio | undefined) : undefined,
   );
 
+  /** Nombre visible; genérico mientras el back no dé los datos del perfil público. */
+  readonly nombreVisible = computed(() => this.usuario()?.username ?? 'Usuario de SecondLoop');
+
   readonly nombreCorto = computed(() => {
     const u = this.usuario();
     if (!u) return '';
-    return this.usuarioPropio()?.nombre ?? u.username.split(' ')[0];
+    return this.usuarioPropio()?.nombre ?? u.username?.split(' ')[0] ?? 'este usuario';
   });
 
   private readonly puntuaciones = computed(() => puntuaciones(this.valoraciones()));
@@ -91,7 +98,7 @@ export class Perfil {
   /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
   readonly media = computed(() => mediaValoraciones(this.valoraciones()));
 
-  // feature/reportes has no public GET /usuarios/:id; do not show mock profile data as real.
+  // El back no tiene GET /usuarios/:id: username y foto pueden ser null (no se inventan).
   // Las valoraciones sí vienen del back, así que la media y el número se pasan.
   readonly reportUserTarget = computed<UsuarioReporteTarget | null>(() => {
     const user = this.usuario();
@@ -100,8 +107,8 @@ export class Perfil {
     }
     return {
       id: user.id,
-      username: null,
-      foto: null,
+      username: user.username,
+      foto: user.foto,
       valoracion: this.media(),
       numValoraciones: this.numValoraciones(),
     };
@@ -190,7 +197,7 @@ export class Perfil {
     this.reportSuccess.set(true);
   }
 
-  private cargar(usuario: Usuario, articulos$: ReturnType<PerfilService['getMisArticulos']>) {
+  private cargar(usuario: Usuario, articulos$: Observable<ArticuloPerfil[]>) {
     return forkJoin({
       articulos: articulos$,
       valoraciones: this.valoracionesService.getDeUsuario(usuario.id),

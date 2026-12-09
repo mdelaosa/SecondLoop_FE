@@ -4,17 +4,23 @@
     <section class="hero">
       <div class="avatar avatar--lg">
         @if (u.foto) {
-          <img [src]="u.foto" [alt]="u.username" />
+          <img [src]="u.foto" [alt]="nombreVisible()" />
         } @else {
-          {{ iniciales(u.username) }}
+          {{ iniciales(nombreVisible()) }}
         }
       </div>
 
       <div class="hero__info">
         <div class="hero__texto">
           <p class="eyebrow">{{ esPropio ? 'Tu perfil' : 'Perfil' }}</p>
-          <h1 class="hero__nombre">{{ u.username }}</h1>
-          <p class="meta">{{ u.localizacion }} · En SecondLoop desde {{ anio(u.creado_en) }}</p>
+          <h1 class="hero__nombre">{{ nombreVisible() }}</h1>
+          @if (u.localizacion || u.creado_en) {
+            <p class="meta">
+              {{ u.localizacion }}
+              @if (u.localizacion && u.creado_en) { · }
+              @if (u.creado_en) { En SecondLoop desde {{ anio(u.creado_en) }} }
+            </p>
+          }
           @if (usuarioPropio(); as p) {
             <p class="meta">{{ p.nombre }} {{ p.apellidos }} · {{ p.email }}</p>
           }
@@ -192,5 +198,15 @@
         </div>
       }
     </section>
+  </main>
+} @else if (error()) {
+  <main class="perfil">
+    <p class="vacio" role="alert">
+      {{ esPropio ? 'No se ha podido cargar tu perfil.' : 'Este usuario no existe o no se ha podido cargar.' }}
+    </p>
+  </main>
+} @else if (cargando()) {
+  <main class="perfil">
+    <p class="vacio" role="status">Cargando perfil…</p>
   </main>
 }
