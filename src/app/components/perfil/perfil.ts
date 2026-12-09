@@ -8,6 +8,8 @@ import { AccionesArticulo } from '../../shared/acciones-articulo/acciones-articu
 import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
+import { ValoracionesService } from '../../services/valoraciones.service';
+import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
 type Pestana = 'armario' | 'valoraciones';
 
@@ -33,6 +35,7 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 export class Perfil {
   private readonly route = inject(ActivatedRoute);
   private readonly perfilService = inject(PerfilService);
+  private readonly valoracionesService = inject(ValoracionesService);
 
   /** true en /perfil, false en /usuarios/:id (definido en app.routes.ts). */
   readonly esPropio = this.route.snapshot.data['propio'] === true;
@@ -74,18 +77,12 @@ export class Perfil {
     return this.usuarioPropio()?.nombre ?? u.username.split(' ')[0];
   });
 
-  /** Puntuaciones como número: el back manda el DECIMAL como texto ("5.00"). */
-  private readonly puntuaciones = computed(() =>
-    this.valoraciones().map((v) => Number(v.puntuacion)),
-  );
+  private readonly puntuaciones = computed(() => puntuaciones(this.valoraciones()));
 
   readonly numValoraciones = computed(() => this.puntuaciones().length);
 
   /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
-  readonly media = computed(() => {
-    const p = this.puntuaciones();
-    return p.length ? p.reduce((suma, n) => suma + n, 0) / p.length : null;
-  });
+  readonly media = computed(() => mediaValoraciones(this.valoraciones()));
 
   /** Reparto de puntuaciones 5→1 para el resumen. */
   readonly resumen = computed(() => {
@@ -110,7 +107,7 @@ export class Perfil {
   }
 
   formatoNota(nota: number): string {
-    return nota.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return formatearNota(nota);
   }
 
   anio(fechaIso: string): number {
@@ -155,7 +152,7 @@ export class Perfil {
   private cargar(usuario: Usuario, articulos$: ReturnType<PerfilService['getMisArticulos']>) {
     return forkJoin({
       articulos: articulos$,
-      valoraciones: this.perfilService.getValoraciones(usuario.id),
+      valoraciones: this.valoracionesService.getDeUsuario(usuario.id),
     }).pipe(
       map(({ articulos, valoraciones }): DatosPerfil => ({ usuario, articulos, valoraciones })),
     );

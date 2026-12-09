@@ -29,6 +29,4 @@ export const ARTICULO_MOCK: Articulo = {
     { id: 3, imagen: `${IMAGES_BASE_URL}/chaqueta-3.jpg` },
     { id: 4, imagen: `${IMAGES_BASE_URL}/chaqueta-4.jpg` },
   ],
-  vendedor_valoracion_media: 4.9,
-  vendedor_num_valoraciones: 36,
 };

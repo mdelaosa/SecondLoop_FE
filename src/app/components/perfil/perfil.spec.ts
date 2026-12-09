@@ -1,13 +1,32 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { API_BASE_URL } from '../../config';
 import { Perfil } from './perfil';
+import { Valoracion } from './perfil.models';
+
+/** Forma real del back: puntuacion DECIMAL como texto y sin ordenar. */
+function valoraciones(receptor_id: number): Valoracion[] {
+  const v = (id: number, puntuacion: string, creado_en: string, emisor_id: number | null) => ({
+    id, puntuacion, comentario: null, creado_en, receptor_id, emisor_id,
+  });
+  return [
+    v(1, '4.00', '2026-09-18T09:00:00Z', 5),
+    v(2, '5.00', '2026-11-16T09:00:00Z', 3),
+    v(3, '5.00', '2026-08-20T09:00:00Z', null),
+    v(4, '5.00', '2026-10-30T09:00:00Z', 4),
+  ];
+}
 
 function crear(propio: boolean) {
   TestBed.configureTestingModule({
     imports: [Perfil],
     providers: [
       provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
       {
         provide: ActivatedRoute,
         useValue: {
@@ -18,6 +37,11 @@ function crear(propio: boolean) {
     ],
   });
   const fixture = TestBed.createComponent(Perfil);
+  fixture.detectChanges();
+  const id = propio ? 1 : 2;
+  TestBed.inject(HttpTestingController)
+    .expectOne(`${API_BASE_URL}/valoraciones/usuarios/${id}`)
+    .flush({ message: 'ok', valoraciones: valoraciones(id) });
   fixture.detectChanges();
   return { component: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
 }
@@ -56,6 +80,34 @@ describe('Perfil', () => {
     expect(component.numValoraciones()).toBe(4);
     expect(component.media()).toBeCloseTo(4.75);
     expect(el.querySelector('.stat__valor')?.textContent).toContain('4,8');
+  });
+
+  it('ordena las valoraciones de la más reciente a la más antigua', () => {
+    const { component } = crear(false);
+    expect(component.valoraciones().map((v) => v.id)).toEqual([2, 4, 1, 3]);
+  });
+
+  it('sin valoraciones no hay media (evita NaN)', () => {
+    TestBed.configureTestingModule({
+      imports: [Perfil],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { data: { propio: false } }, paramMap: of(convertToParamMap({ id: '2' })) },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Perfil);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${API_BASE_URL}/valoraciones/usuarios/2`)
+      .flush({ message: 'ok', valoraciones: [] });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.media()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.stat__valor')?.textContent).toContain('–');
   });
 
   it('formatea el precio y enlaza cada prenda con su detalle', () => {

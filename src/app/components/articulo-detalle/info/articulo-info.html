@@ -35,7 +35,8 @@
       @if (valoracion(); as media) {
         <p class="vendedor__valoracion">
           <img src="assets/articulo-detalle/icon-star.svg" alt="" width="14" height="14" />
-          {{ media }} · {{ a.vendedor_num_valoraciones }} valoraciones
+          {{ media }} · {{ numValoraciones() }}
+          {{ numValoraciones() === 1 ? 'valoración' : 'valoraciones' }}
         </p>
       }
       <small class="vendedor__provincia">{{ a.localizacion }}</small>

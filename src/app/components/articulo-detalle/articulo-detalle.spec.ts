@@ -1,8 +1,40 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { API_BASE_URL } from '../../config';
+import { Valoracion } from '../../models/valoracion';
 import { ArticuloDetalle } from './articulo-detalle';
 import { ArticuloInfo } from './info/articulo-info';
 import { ARTICULO_MOCK } from './articulo-mock';
+
+const PROVIDERS = [provideRouter([]), provideHttpClient(), provideHttpClientTesting()];
+
+/** Responde a GET /api/valoraciones/usuarios/:id con puntuaciones en texto, como el back. */
+function responderValoraciones(vendedorId: number, notas: string[]): void {
+  const valoraciones: Valoracion[] = notas.map((puntuacion, i) => ({
+    id: i + 1,
+    puntuacion,
+    comentario: null,
+    creado_en: '2026-01-01T00:00:00Z',
+    receptor_id: vendedorId,
+    emisor_id: 10 + i,
+  }));
+  TestBed.inject(HttpTestingController)
+    .expectOne(`${API_BASE_URL}/valoraciones/usuarios/${vendedorId}`)
+    .flush({ message: 'ok', valoraciones });
+}
+
+async function crearInfo(articulo: object, esPropio = false, notas: string[] = []) {
+  await TestBed.configureTestingModule({ imports: [ArticuloInfo], providers: PROVIDERS }).compileComponents();
+  const fixture = TestBed.createComponent(ArticuloInfo);
+  fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, ...articulo });
+  fixture.componentRef.setInput('esPropio', esPropio);
+  fixture.detectChanges();
+  responderValoraciones(ARTICULO_MOCK.vendedor_id, notas);
+  await fixture.whenStable();
+  return fixture.nativeElement as HTMLElement;
+}
 
 describe('ArticuloDetalle', () => {
   let fixture: ComponentFixture<ArticuloDetalle>;
@@ -11,11 +43,13 @@ describe('ArticuloDetalle', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ArticuloDetalle],
-      providers: [provideRouter([])],
+      providers: PROVIDERS,
     }).compileComponents();
 
     fixture = TestBed.createComponent(ArticuloDetalle);
     el = fixture.nativeElement;
+    fixture.detectChanges();
+    responderValoraciones(ARTICULO_MOCK.vendedor_id, ['5.00', '4.00', '5.00', '5.00']);
     await fixture.whenStable();
   });
 
@@ -52,6 +86,12 @@ describe('ArticuloDetalle', () => {
     expect(miniaturas[2].classList).toContain('miniatura--activa');
   });
 
+  it('calcula la media del vendedor en el front con sus valoraciones', () => {
+    expect(el.querySelector('.vendedor__valoracion')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      '4,8 · 4 valoraciones',
+    );
+  });
+
   it('alterna el estado de favorito', async () => {
     const boton = el.querySelector<HTMLButtonElement>('.galeria__favorito')!;
     boton.click();
@@ -63,36 +103,31 @@ describe('ArticuloDetalle', () => {
 
 describe('ArticuloInfo', () => {
   it('avisa y desactiva el contacto si el artículo está vendido', async () => {
-    await TestBed.configureTestingModule({
-      imports: [ArticuloInfo],
-      providers: [provideRouter([])],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(ArticuloInfo);
-    fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, estado: 'VENDIDO' });
-    await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
+    const el = await crearInfo({ estado: 'VENDIDO' });
 
     expect(el.querySelector('.info__aviso')?.textContent).toContain('Vendido');
     expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(true);
   });
 
   it('propietario: badge, aviso de moderación y sin contactar ni reportar', async () => {
-    await TestBed.configureTestingModule({
-      imports: [ArticuloInfo],
-      providers: [provideRouter([])],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(ArticuloInfo);
-    fixture.componentRef.setInput('articulo', { ...ARTICULO_MOCK, estado: 'EN_REVISION' });
-    fixture.componentRef.setInput('esPropio', true);
-    await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
+    const el = await crearInfo({ estado: 'EN_REVISION' }, true);
 
     expect(el.querySelector('.badge')?.textContent).toContain('En revisión');
     expect(el.querySelector('.alert')?.textContent).toContain('no se puede editar');
     expect(el.textContent).not.toContain('Preguntar al vendedor');
     expect(el.textContent).not.toContain('Reportar artículo');
     expect(el.querySelector('[aria-label="Opciones del artículo"]')).toBeNull();
+  });
+
+  it('sin valoraciones no muestra la media del vendedor', async () => {
+    const el = await crearInfo({});
+    expect(el.querySelector('.vendedor__valoracion')).toBeNull();
+  });
+
+  it('una sola valoración: en singular', async () => {
+    const el = await crearInfo({}, false, ['4.00']);
+    expect(el.querySelector('.vendedor__valoracion')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      '4,0 · 1 valoración',
+    );
   });
 });
