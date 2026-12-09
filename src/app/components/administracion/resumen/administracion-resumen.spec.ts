@@ -37,11 +37,11 @@ describe('AdministracionResumen', () => {
         valoracion_media: 4.8,
         grafica_ultimos_6_meses: [
           { mes: 'Jul 2026', publicados: 2, vendidos: 1 },
-          { mes: 'Ago 2026', publicados: 3, vendidos: 0 },
-          { mes: 'Sep 2026', publicados: 1, vendidos: 2 },
-          { mes: 'Oct 2026', publicados: 4, vendidos: 1 },
-          { mes: 'Nov 2026', publicados: 2, vendidos: 1 },
-          { mes: 'Dic 2026', publicados: 6, vendidos: 4 },
+          { mes: 'Ago 2026', publicados: 2, vendidos: 1 },
+          { mes: 'Sep 2026', publicados: 2, vendidos: 1 },
+          { mes: 'Oct 2026', publicados: 2, vendidos: 1 },
+          { mes: 'Nov 2026', publicados: 3, vendidos: 1 },
+          { mes: 'Dic 2026', publicados: 2, vendidos: 1 },
         ],
       }),
     );
@@ -73,7 +73,7 @@ describe('AdministracionResumen', () => {
     expect(element.textContent).not.toContain('18.429');
   });
 
-  it('uses the README sample for the chart while keeping API statistics active', () => {
+  it('uses the monthly data returned by the API for the chart', () => {
     api.getStatistics.mockReturnValue(
       of({
         articulos_publicados: 0,
@@ -82,24 +82,29 @@ describe('AdministracionResumen', () => {
         reportes_gestionados: 0,
         porcentaje_contenido_seguro: 100,
         valoracion_media: 0,
-        grafica_ultimos_6_meses: [{ mes: 'API month', publicados: 100, vendidos: 50 }],
+        grafica_ultimos_6_meses: [
+          { mes: 'API month', publicados: 100, vendidos: 50 },
+          { mes: 'Empty month', publicados: 0, vendidos: 0 },
+        ],
       }),
     );
     fixture = TestBed.createComponent(AdministracionResumen);
     fixture.detectChanges();
 
+    const element = fixture.nativeElement as HTMLElement;
     const chartLabels = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('.chart-label'),
+      element.querySelectorAll('.chart-label'),
       (label) => label.textContent?.trim(),
     );
-    expect(chartLabels).toEqual([
-      'Jul 2026',
-      'Ago 2026',
-      'Sep 2026',
-      'Oct 2026',
-      'Nov 2026',
-      'Dic 2026',
+    expect(chartLabels).toEqual(['API month', 'Empty month']);
+    const bars = element.querySelectorAll<HTMLElement>('.chart-bar');
+    expect(Array.from(bars, (bar) => bar.title)).toEqual([
+      '100 publicados',
+      '50 vendidos',
+      '0 publicados',
+      '0 vendidos',
     ]);
+    expect(Array.from(bars, (bar) => bar.style.height)).toEqual(['92px', '46px', '0px', '0px']);
   });
 
   it('filters the chart by the selected period', () => {
