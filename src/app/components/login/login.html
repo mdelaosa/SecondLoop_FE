@@ -19,8 +19,8 @@
 
       <button type="submit" [disabled]="loginForm.invalid">Iniciar sesión</button>
 
-      @if (mensajeError) {
-        <p class="aviso aviso-error">{{ mensajeError }}</p>
+      @if (mensajeError()) {
+        <p class="aviso aviso-error">{{ mensajeError() }}</p>
       }
     </form>
 
