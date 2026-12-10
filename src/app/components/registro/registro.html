@@ -78,11 +78,11 @@
 
       <button type="submit" [disabled]="registroForm.invalid">Crear mi cuenta</button>
 
-      @if (mensajeExito) {
-        <p class="aviso aviso-exito">{{ mensajeExito }}</p>
+      @if (mensajeExito()) {
+        <p class="aviso aviso-exito">{{ mensajeExito() }}</p>
       }
-      @if (mensajeError) {
-        <p class="aviso aviso-error">{{ mensajeError }}</p>
+      @if (mensajeError()) {
+        <p class="aviso aviso-error">{{ mensajeError() }}</p>
       }
     </form>
 
