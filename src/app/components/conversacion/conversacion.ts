@@ -24,6 +24,11 @@ export class Conversacion {
     minute: '2-digit',
   });
 
+  private readonly formatoDia = new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+  });
+
   readonly mensajes = signal<Mensaje[]>([]);
   readonly cargando = signal(true);
   readonly enviando = signal(false);
@@ -102,8 +107,27 @@ export class Conversacion {
     );
   }
 
+  /**
+   * Fecha y hora del mensaje, según cuándo se envió.
+   *
+   * Con solo la hora no se distingue un mensaje de hoy de uno de la semana pasada, así que
+   * fuera del día de hoy agregamos el día.
+   */
   hora(marca: string): string {
-    return this.formatoHora.format(new Date(marca));
+    const fecha = new Date(marca);
+    const hoy = new Date();
+    const ayer = new Date(hoy);
+    ayer.setDate(hoy.getDate() - 1);
+
+    if (fecha.toDateString() === hoy.toDateString()) {
+      return this.formatoHora.format(fecha);
+    }
+
+    if (fecha.toDateString() === ayer.toDateString()) {
+      return `Ayer · ${this.formatoHora.format(fecha)}`;
+    }
+
+    return `${this.formatoDia.format(fecha)} · ${this.formatoHora.format(fecha)}`;
   }
 
   async enviar(evento: Event, campo: HTMLTextAreaElement): Promise<void> {
