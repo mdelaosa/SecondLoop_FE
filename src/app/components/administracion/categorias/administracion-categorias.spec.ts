@@ -144,4 +144,48 @@ describe('AdministracionCategorias', () => {
     expect(element.querySelectorAll('.category-card')).toHaveLength(2);
     expect(element.textContent).toContain('tiene artículos asociados');
   });
+
+  it('clears a delete error when opening the form to create a category', () => {
+    api.deleteCategory.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              message: 'No se puede eliminar la categoría porque tiene artículos asociados.',
+            },
+          }),
+      ),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Eliminar categoría Ropa"]')?.click();
+    fixture.detectChanges();
+    confirmButton(element)?.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('tiene artículos asociados');
+
+    element.querySelector<HTMLButtonElement>('.new-category-button')?.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).not.toContain('tiene artículos asociados');
+
+    const input = element.querySelector<HTMLInputElement>('#category-name');
+    expect(input).not.toBeNull();
+    if (!input) {
+      return;
+    }
+
+    input.value = 'Vintage';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    element
+      .querySelector<HTMLFormElement>('#category-create-form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Se creó la categoría «Vintage».');
+    expect(element.textContent).not.toContain('tiene artículos asociados');
+  });
 });
