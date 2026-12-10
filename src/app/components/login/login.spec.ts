@@ -28,6 +28,7 @@ describe('Login', () => {
   async function enviarConError(error: unknown): Promise<string> {
     loginUsuario.mockRejectedValue(error);
     component.loginForm.setValue({ email: 'ana@example.com', password: '12345678' });
+    await fixture.whenStable();
     await component.onSubmit(new Event('submit'));
     await fixture.whenStable();
     return (fixture.nativeElement as HTMLElement).querySelector('.aviso-error')?.textContent?.trim() ?? '';

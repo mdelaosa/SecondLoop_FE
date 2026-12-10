@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,7 +16,7 @@ export class Login {
   private readonly session = inject(AuthSessionService);
   private readonly router = inject(Router);
 
-  mensajeError = '';
+  readonly mensajeError = signal('');
 
   loginForm = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
@@ -25,14 +25,14 @@ export class Login {
 
   async onSubmit(event: Event) {
     event.preventDefault();
-    this.mensajeError = '';
+    this.mensajeError.set('');
     const formValue = this.loginForm.getRawValue();
 
     let response: { token: string };
     try {
       response = await this.ServicioAuth.loginUsuario(formValue.email, formValue.password);
     } catch (error) {
-      this.mensajeError = this.obtenerMensajeErrorLogin(error);
+      this.mensajeError.set(this.obtenerMensajeErrorLogin(error));
       return;
     }
 
@@ -40,7 +40,7 @@ export class Login {
       const profile = await this.ServicioAuth.obtenerPerfilUsuario(response.token);
       if (!profile) {
         this.session.logout();
-        this.mensajeError = 'No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.';
+        this.mensajeError.set('No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.');
         return;
       }
       this.session.setAuthenticated(response.token, profile);
@@ -49,7 +49,7 @@ export class Login {
       );
     } catch {
       this.session.logout();
-      this.mensajeError = 'No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.';
+      this.mensajeError.set('No se pudo verificar el rol de la cuenta. Inténtalo de nuevo.');
     }
   }
 
