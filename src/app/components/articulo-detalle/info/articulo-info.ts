@@ -1,5 +1,8 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, of, switchMap } from 'rxjs';
+import { ALERTA_ESTADO } from '../../../models/acciones-articulo';
 import { Articulo } from '../../../models/articulo';
 import {
   ETIQUETA_CONSERVACION,
@@ -7,6 +10,10 @@ import {
   ETIQUETA_GENERO,
   ETIQUETA_TALLA,
 } from '../../../models/enums';
+import { AccionesArticulo } from '../../../shared/acciones-articulo/acciones-articulo';
+import { EstadoBadge } from '../../../shared/estado-badge/estado-badge';
+import { ValoracionesService } from '../../../services/valoraciones.service';
+import { formatearNota, mediaValoraciones } from '../../../utils/valoraciones';
 import { TipoReporte } from '../../../models/moderacion';
 import {
   ArticuloReporteTarget,
@@ -21,19 +28,22 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
   maximumFractionDigits: 2,
 });
 
-const formatoValoracion = new Intl.NumberFormat('es-ES', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 @Component({
-  imports: [RouterLink, ReportDialog],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
   selector: 'app-articulo-info',
   styleUrl: './articulo-info.scss',
   templateUrl: './articulo-info.html',
 })
 export class ArticuloInfo {
+  private readonly valoracionesService = inject(ValoracionesService);
+
   readonly articulo = input.required<Articulo>();
+  /** El artículo es del usuario logueado: acciones de propietario en vez de contactar. */
+  readonly esPropio = input(false);
+
+  readonly articuloActualizado = output<Articulo>();
+  readonly articuloEliminado = output<number>();
+
   protected readonly reportDialogOpen = signal(false);
   protected readonly reportSuccess = signal(false);
   protected readonly reportSuccessMessage = signal('');
@@ -47,7 +57,10 @@ export class ArticuloInfo {
   protected readonly talla = computed(() => ETIQUETA_TALLA[this.articulo().talla]);
   protected readonly genero = computed(() => ETIQUETA_GENERO[this.articulo().genero]);
 
-  /** Aviso si el artículo no está publicado (vendido, en revisión…). */
+  /** Explicación para el propietario cuando moderación bloquea el artículo. */
+  protected readonly alertaEstado = computed(() => ALERTA_ESTADO[this.articulo().estado] ?? null);
+
+  /** Aviso para visitantes si el artículo no está publicado (vendido, en revisión…). */
   protected readonly avisoEstado = computed(() => {
     const estado = this.articulo().estado;
     return estado === 'PUBLICADO' ? null : ETIQUETA_ESTADO_ARTICULO[estado];
@@ -58,10 +71,25 @@ export class ArticuloInfo {
     return (a.vendedor_nombre || a.vendedor_username).slice(0, 2).toUpperCase();
   });
 
-  /** null si el back no manda la media o el vendedor aún no tiene valoraciones. */
+  /**
+   * Valoraciones del vendedor, del mismo endpoint que el perfil; la media se calcula aquí,
+   * igual que allí. Solo se piden de nuevo si cambia el vendedor, no al editar el artículo.
+   * Si la petición falla no se muestra la valoración: no debe romper el detalle.
+   */
+  private readonly vendedorId = computed(() => this.articulo().vendedor_id);
+  private readonly valoracionesVendedor = toSignal(
+    toObservable(this.vendedorId).pipe(
+      switchMap((id) => this.valoracionesService.getDeUsuario(id).pipe(catchError(() => of([])))),
+    ),
+    { initialValue: [] },
+  );
+
+  protected readonly numValoraciones = computed(() => this.valoracionesVendedor().length);
+
+  /** null mientras carga o si el vendedor aún no tiene valoraciones. */
   protected readonly valoracion = computed(() => {
-    const media = this.articulo().vendedor_valoracion_media;
-    return media == null ? null : formatoValoracion.format(media);
+    const media = mediaValoraciones(this.valoracionesVendedor());
+    return media === null ? null : formatearNota(media);
   });
 
   protected readonly reportArticleTarget = computed<ArticuloReporteTarget>(() => {
@@ -81,8 +109,8 @@ export class ArticuloInfo {
       id: articulo.vendedor_id,
       username: articulo.vendedor_username,
       foto: articulo.vendedor_foto,
-      valoracion: articulo.vendedor_valoracion_media ?? null,
-      numValoraciones: articulo.vendedor_num_valoraciones ?? 0,
+      valoracion: mediaValoraciones(this.valoracionesVendedor()),
+      numValoraciones: this.numValoraciones(),
     };
   });
 
