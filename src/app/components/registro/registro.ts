@@ -1,11 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ServiceAuth } from '../../services/service-auth';
+import { FotoPerfil } from '../../shared/foto-perfil/foto-perfil';
 
 @Component({
   selector: 'app-registro',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, FotoPerfil],
   templateUrl: './registro.html',
   styleUrl: './registro.scss'
 })
@@ -28,13 +29,15 @@ export class Registro {
   mensajeExito = '';
   mensajeError = '';
 
+  /** Foto de perfil elegida; el back la recibe en el campo `imagenes` (multipart). */
+  readonly foto = signal<File | null>(null);
+
   registroForm = new FormGroup({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     apellidos: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     username: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.pattern(/^\S+$/)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/)] }),
-    foto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     provincia: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     codigo_postal: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d{5}$/)] })
   });
@@ -45,14 +48,26 @@ export class Registro {
     this.mensajeError = '';
     const formValue = this.registroForm.getRawValue();
 
+    const foto = this.foto();
+    if (this.registroForm.invalid || !foto) {
+      return;
+    }
+
+    const datos = new FormData();
+    datos.append('nombre', formValue.nombre);
+    datos.append('apellidos', formValue.apellidos);
+    datos.append('username', formValue.username);
+    datos.append('email', formValue.email);
+    datos.append('password', formValue.password);
+    datos.append('codigo_postal', formValue.codigo_postal);
+    datos.append('localizacion', `${formValue.provincia}, ${formValue.codigo_postal}`);
+    datos.append('imagenes', foto);
+
     try {
-      await this.ServicioAuth.registrarUsuario({
-        ...formValue,
-        codigo_postal: Number(formValue.codigo_postal),
-        localizacion: `${formValue.provincia}, ${formValue.codigo_postal}`
-      });
+      await this.ServicioAuth.registrarUsuario(datos);
       this.mensajeExito = 'Cuenta creada correctamente. Te llevamos al inicio de sesión…';
       this.registroForm.reset();
+      this.foto.set(null);
       setTimeout(() => this.router.navigate(['/login']), 2000);
     } catch (error) {
       this.mensajeError = 'No se ha podido crear la cuenta. Revisa los datos o prueba con otro email.';

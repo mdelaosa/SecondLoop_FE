@@ -40,6 +40,23 @@ export class PerfilService {
   }
 
   /**
+   * PUT /api/usuarios/perfil en multipart: los datos y la foto nueva en el campo
+   * `imagenes`, como en el registro. No se fija Content-Type: el navegador pone el
+   * boundary del FormData.
+   */
+  actualizarPerfilConFoto(
+    datos: Omit<DatosEditablesPerfil, 'foto'>,
+    foto: File,
+  ): Observable<UsuarioPropio> {
+    const cuerpo = new FormData();
+    Object.entries(datos).forEach(([campo, valor]) => cuerpo.append(campo, valor));
+    cuerpo.append('imagenes', foto);
+    return this.http
+      .put<RespuestaPerfil<UsuarioPropio>>(`${API_BASE_URL}/usuarios/perfil`, cuerpo)
+      .pipe(map(({ usuario }) => usuario));
+  }
+
+  /**
    * GET /api/usuarios/:id → { message, usuario }. Ruta pública con solo los datos
    * públicos; 404 si el usuario no existe o está desactivado.
    */

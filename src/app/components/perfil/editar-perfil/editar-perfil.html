@@ -47,11 +47,16 @@
       </div>
 
       <div class="campo">
-        <label for="editar-foto">Foto</label>
-        <input id="editar-foto" type="text" placeholder="https://..." formControlName="foto">
+        <label for="editar-foto">Foto de perfil</label>
+        <app-foto-perfil
+          inputId="editar-foto"
+          [(archivo)]="fotoNueva"
+          [(fotoGuardada)]="fotoGuardada"
+          [deshabilitado]="guardando()"
+        />
       </div>
 
-      <button type="submit" [disabled]="form.invalid || form.pristine || guardando()">
+      <button type="submit" [disabled]="form.invalid || (form.pristine && !fotoCambiada()) || guardando()">
         {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
       </button>
 

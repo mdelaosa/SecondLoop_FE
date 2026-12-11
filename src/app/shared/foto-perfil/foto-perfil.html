@@ -1,0 +1,30 @@
+@if (preview(); as url) {
+  <div class="foto">
+    <img class="foto__imagen" [src]="url" [alt]="archivo()?.name ?? 'Foto de perfil actual'" />
+    <button
+      type="button"
+      class="foto__quitar"
+      aria-label="Quitar foto"
+      [disabled]="deshabilitado()"
+      (click)="quitar()"
+    >
+      ×
+    </button>
+  </div>
+} @else {
+  <label class="subir">
+    <input
+      class="subir__input"
+      type="file"
+      [id]="inputId()"
+      [accept]="tipos"
+      [disabled]="deshabilitado()"
+      (change)="elegir($event)"
+    />
+    <img src="/assets/articulo-form/anadir.svg" alt="" width="22" height="22" />
+    <span>Añadir foto</span>
+  </label>
+}
+@if (error(); as mensaje) {
+  <p class="error" role="alert">{{ mensaje }}</p>
+}

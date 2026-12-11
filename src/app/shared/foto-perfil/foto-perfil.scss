@@ -1,0 +1,94 @@
+// Campo de foto de perfil (Figma 27:1092). Misma caja que "Añadir fotos" del artículo.
+$verde: var(--sl-primary-hover); // #00675b
+$texto: #494949;
+$borde: #4949492e;
+$fondo-campo: #fffdf9;
+
+:host {
+  display: block;
+}
+
+.subir {
+  position: relative;
+  display: flex;
+  height: 100px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed $verde;
+  border-radius: 15px;
+  background: $fondo-campo;
+  color: $verde;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16.5px;
+
+  &:has(.subir__input:focus-visible) {
+    outline: 3px solid rgba(0, 103, 91, 0.25);
+    outline-offset: 2px;
+  }
+
+  &:has(.subir__input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+}
+
+.foto {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  overflow: hidden;
+  border: 1px solid $borde;
+  border-radius: 11px;
+
+  &__imagen {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__quitar {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: $texto;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1;
+
+    &:hover:not(:disabled) {
+      background: #ffffff;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+}
+
+.error {
+  color: #b3261e;
+  font-size: 12px;
+  margin: 4px 0 0;
+}

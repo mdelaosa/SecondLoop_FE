@@ -47,11 +47,8 @@
       </div>
 
       <div class="campo">
-        <label for="foto">Foto</label>
-        <input id="foto" type="text" placeholder="https://..." formControlName="foto">
-        @if (registroForm.controls.foto.invalid && registroForm.controls.foto.touched) {
-          <p class="error">Pega el enlace a tu foto</p>
-        }
+        <label for="foto">Foto de perfil</label>
+        <app-foto-perfil inputId="foto" [(archivo)]="foto" />
       </div>
 
       <div class="fila">
@@ -76,7 +73,7 @@
         </div>
       </div>
 
-      <button type="submit" [disabled]="registroForm.invalid">Crear mi cuenta</button>
+      <button type="submit" [disabled]="registroForm.invalid || !foto()">Crear mi cuenta</button>
 
       @if (mensajeExito) {
         <p class="aviso aviso-exito">{{ mensajeExito }}</p>
