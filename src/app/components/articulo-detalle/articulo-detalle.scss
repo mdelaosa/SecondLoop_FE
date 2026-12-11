@@ -58,6 +58,7 @@
 .detalle__info {
   position: sticky;
   top: 24px;
+  z-index: 1;
 }
 
 @media (max-width: 960px) {
