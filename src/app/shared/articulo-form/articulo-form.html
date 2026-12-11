@@ -1,0 +1,246 @@
+<div class="fondo" (click)="clicFondo($event)">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="articulo-form-titulo">
+    <header class="cabecera">
+      <div class="cabecera__textos">
+        <p class="cabecera__antetitulo">
+          {{ esEdicion() ? 'Editar publicación' : 'Nueva publicación' }}
+        </p>
+        <h2 id="articulo-form-titulo" class="cabecera__titulo">
+          {{ esEdicion() ? 'Edita tu prenda' : 'Vende una prenda' }}
+        </h2>
+        <p class="cabecera__subtitulo">Completa lo esencial. Puedes editarlo después.</p>
+      </div>
+      <button
+        type="button"
+        class="cerrar"
+        aria-label="Cerrar"
+        [disabled]="enviando()"
+        (click)="solicitarCierre()"
+      >
+        <img src="/assets/articulo-form/cerrar.svg" alt="" width="16" height="16" />
+      </button>
+    </header>
+
+    @if (bloqueado()) {
+      <p class="aviso" role="alert">
+        Este artículo no se puede editar mientras esté en revisión, retirado o vendido.
+      </p>
+    }
+
+    <form class="cuerpo" [formGroup]="form" (ngSubmit)="guardar('PUBLICADO')" novalidate>
+      <div class="campos">
+        <div class="campo">
+          <span class="campo__etiqueta" id="articulo-form-fotos">Fotos</span>
+          @if (totalFotos() > 0) {
+            <ul class="fotos" aria-labelledby="articulo-form-fotos">
+              @for (foto of fotosExistentes(); track foto.id) {
+                <li class="fotos__item">
+                  <img [src]="foto.imagen" alt="" />
+                  @if (!bloqueado()) {
+                    <button
+                      type="button"
+                      class="fotos__quitar"
+                      aria-label="Quitar foto"
+                      [disabled]="enviando()"
+                      (click)="quitarFotoExistente(foto)"
+                    >
+                      ×
+                    </button>
+                  }
+                </li>
+              }
+              @for (foto of fotosNuevas(); track foto.url) {
+                <li class="fotos__item">
+                  <img [src]="foto.url" [alt]="foto.archivo.name" />
+                  <button
+                    type="button"
+                    class="fotos__quitar"
+                    [attr.aria-label]="'Quitar ' + foto.archivo.name"
+                    [disabled]="enviando()"
+                    (click)="quitarFoto(foto)"
+                  >
+                    ×
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (totalFotos() < maxFotos && !bloqueado()) {
+            <label class="subir">
+              <input
+                class="subir__input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                [disabled]="!!enviando()"
+                (change)="anadirFotos($event)"
+              />
+              <img src="/assets/articulo-form/anadir.svg" alt="" width="22" height="22" />
+              <span>Añadir fotos</span>
+              <small>{{ totalFotos() }}/{{ maxFotos }}</small>
+            </label>
+          }
+          @if (errorFotos(); as mensaje) {
+            <p class="campo__error" role="alert">{{ mensaje }}</p>
+          }
+        </div>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Título</span>
+          <input
+            class="control"
+            type="text"
+            formControlName="titulo"
+            placeholder="Ej. Abrigo de lana"
+            maxlength="100"
+            [attr.aria-invalid]="invalido('titulo')"
+          />
+          @if (invalido('titulo')) {
+            <span class="campo__error">Escribe un título.</span>
+          }
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Descripción</span>
+          <textarea
+            class="control control--area"
+            formControlName="descripcion"
+            placeholder="Cuenta cómo es la prenda, el tejido, si tiene algún detalle…"
+            maxlength="1000"
+            rows="3"
+            [attr.aria-invalid]="invalido('descripcion')"
+          ></textarea>
+          @if (invalido('descripcion')) {
+            <span class="campo__error">Escribe una descripción.</span>
+          }
+        </label>
+
+        <div class="fila">
+          <label class="campo">
+            <span class="campo__etiqueta">Género</span>
+            <select
+              class="control control--select"
+              formControlName="genero"
+              [attr.aria-invalid]="invalido('genero')"
+            >
+              <option [ngValue]="null" disabled>Seleccionar</option>
+              @for (genero of generos; track genero) {
+                <option [ngValue]="genero">{{ etiquetaGenero[genero] }}</option>
+              }
+            </select>
+            @if (invalido('genero')) {
+              <span class="campo__error">Elige un género.</span>
+            }
+          </label>
+
+          <label class="campo">
+            <span class="campo__etiqueta">Categoría</span>
+            <select
+              class="control control--select"
+              formControlName="categoria_id"
+              [attr.aria-invalid]="invalido('categoria_id')"
+            >
+              <option [ngValue]="null" disabled>Seleccionar</option>
+              @for (categoria of categorias(); track categoria.id) {
+                <option [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+              }
+            </select>
+            @if (errorCategorias()) {
+              <span class="campo__error">No se han podido cargar las categorías.</span>
+            } @else if (invalido('categoria_id')) {
+              <span class="campo__error">Elige una categoría.</span>
+            }
+          </label>
+        </div>
+
+        <div class="fila">
+          <label class="campo">
+            <span class="campo__etiqueta">Marca <small>(opcional)</small></span>
+            <input
+              class="control"
+              type="text"
+              formControlName="marca"
+              placeholder="Ej. Zara"
+              maxlength="100"
+            />
+          </label>
+
+          <label class="campo">
+            <span class="campo__etiqueta">Precio</span>
+            <input
+              class="control"
+              type="number"
+              formControlName="precio"
+              placeholder="0 €"
+              min="0.01"
+              step="0.01"
+              inputmode="decimal"
+              [attr.aria-invalid]="invalido('precio')"
+            />
+            @if (invalido('precio')) {
+              <span class="campo__error">El precio tiene que ser mayor que 0.</span>
+            }
+          </label>
+        </div>
+
+        <div class="fila">
+          <label class="campo">
+            <span class="campo__etiqueta">Talla</span>
+            <select
+              class="control control--select"
+              formControlName="talla"
+              [attr.aria-invalid]="invalido('talla')"
+            >
+              <option [ngValue]="null" disabled>Seleccionar</option>
+              @for (talla of tallas; track talla) {
+                <option [ngValue]="talla">{{ etiquetaTalla[talla] }}</option>
+              }
+            </select>
+            @if (invalido('talla')) {
+              <span class="campo__error">Elige una talla.</span>
+            }
+          </label>
+
+          <label class="campo">
+            <span class="campo__etiqueta">Estado</span>
+            <select
+              class="control control--select"
+              formControlName="estado_conservacion"
+              [attr.aria-invalid]="invalido('estado_conservacion')"
+            >
+              <option [ngValue]="null" disabled>Seleccionar</option>
+              @for (conservacion of conservaciones; track conservacion) {
+                <option [ngValue]="conservacion">{{ etiquetaConservacion[conservacion] }}</option>
+              }
+            </select>
+            @if (invalido('estado_conservacion')) {
+              <span class="campo__error">Elige el estado de la prenda.</span>
+            }
+          </label>
+        </div>
+      </div>
+
+      @if (error(); as mensaje) {
+        <p class="aviso" role="alert">{{ mensaje }}</p>
+      }
+
+      <div class="botones">
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="!!enviando() || bloqueado()"
+          (click)="guardar('BORRADOR')"
+        >
+          {{ enviando() === 'BORRADOR' ? 'Guardando…' : 'Guardar borrador' }}
+        </button>
+        <button
+          type="submit"
+          class="boton boton--primario"
+          [disabled]="!!enviando() || bloqueado()"
+        >
+          {{ enviando() === 'PUBLICADO' ? 'Publicando…' : 'Publicar prenda' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

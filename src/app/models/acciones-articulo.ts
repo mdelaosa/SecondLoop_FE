@@ -81,9 +81,15 @@ export const CONFIRMACION_ACCION: Partial<
 };
 
 /**
- * TODO: la página de edición de artículos todavía no existe (tampoco /articulos/nuevo).
- * Cuando se cree, ajustar esta ruta a la que se registre en app.routes.ts.
+ * Estados que puede enviar el formulario de artículo ("Guardar borrador" / "Publicar").
+ * El front nunca manda otro estado al crear o editar. Aun así, la validación de verdad
+ * tiene que estar en el back (P0 #3 de la revisión: hoy acepta cualquier estado).
  */
-export function rutaEdicion(id: number): (string | number)[] {
-  return ['/articulos', id, 'editar'];
+export type EstadoGuardado = Extract<EstadoArticulo, 'BORRADOR' | 'PUBLICADO'>;
+
+/** Estados en los que el propietario no puede editar el artículo. */
+export const ESTADOS_NO_EDITABLES: readonly EstadoArticulo[] = ['EN_REVISION', 'RETIRADO', 'VENDIDO'];
+
+export function puedeEditar(estado: EstadoArticulo): boolean {
+  return !ESTADOS_NO_EDITABLES.includes(estado);
 }

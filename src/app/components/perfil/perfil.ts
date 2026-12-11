@@ -1,16 +1,19 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, map, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { Articulo } from '../../models/articulo';
 import { ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
 import { TipoReporte } from '../../models/moderacion';
 import { AccionesArticulo } from '../../shared/acciones-articulo/acciones-articulo';
 import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
 import { ReportDialog, UsuarioReporteTarget } from '../report-dialog/report-dialog';
+import { EditarPerfil } from './editar-perfil/editar-perfil';
 import { ArticuloPerfil, Usuario, UsuarioPropio, Valoracion } from './perfil.models';
 import { PerfilService } from './perfil.service';
 import { ValoracionesService } from '../../services/valoraciones.service';
+import { ArticuloFormModalService } from '../../services/articulo-form-modal.service';
+import { AuthSessionService } from '../../services/auth-session.service';
 import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
 type Pestana = 'armario' | 'valoraciones';
@@ -30,7 +33,7 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 
 @Component({
   selector: 'app-perfil',
-  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog, EditarPerfil],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
@@ -38,35 +41,43 @@ export class Perfil {
   private readonly route = inject(ActivatedRoute);
   private readonly perfilService = inject(PerfilService);
   private readonly valoracionesService = inject(ValoracionesService);
+  private readonly sesion = inject(AuthSessionService);
+  protected readonly formularioArticulo = inject(ArticuloFormModalService);
 
   /** true en /perfil, false en /usuarios/:id (definido en app.routes.ts). */
   readonly esPropio = this.route.snapshot.data['propio'] === true;
 
   readonly pestana = signal<Pestana>('armario');
+  readonly editarPerfilOpen = signal(false);
   readonly reportDialogOpen = signal(false);
   readonly reportSuccess = signal(false);
   readonly reportSuccessMessage = signal('');
 
-  private readonly datos = toSignal(
+  /** undefined mientras carga; null si el back falla o el usuario no existe. */
+  private readonly datos = toSignal<DatosPerfil | null>(
     this.esPropio
-      ? this.perfilService
-          .getPerfilPropio()
-          .pipe(switchMap((usuario) => this.cargar(usuario, this.perfilService.getMisArticulos())))
+      ? this.perfilService.getPerfilPropio().pipe(
+          switchMap((usuario) => this.cargar(usuario, this.perfilService.getMisArticulos())),
+          catchError(() => of(null)),
+        )
       : this.route.paramMap.pipe(
           map((params) => Number(params.get('id'))),
           switchMap((id) =>
-            this.perfilService
-              .getUsuario(id)
-              .pipe(
-                switchMap((usuario) =>
-                  this.cargar(usuario, this.perfilService.getArticulosPublicados(id)),
-                ),
+            this.perfilService.getUsuario(id).pipe(
+              switchMap((usuario) =>
+                this.cargar(usuario, this.perfilService.getArticulosPublicados(id)),
               ),
+              catchError(() => of(null)),
+            ),
           ),
         ),
   );
 
-  readonly usuario = computed(() => this.datos()?.usuario);
+  readonly cargando = computed(() => this.datos() === undefined);
+  readonly error = computed(() => this.datos() === null);
+
+  /** Copia editable: "Editar perfil" la actualiza sin recargar la página. */
+  readonly usuario = linkedSignal(() => this.datos()?.usuario);
   /** Copia editable: las acciones del propietario la actualizan sin recargar la lista. */
   readonly articulos = linkedSignal(() => this.datos()?.articulos ?? []);
   readonly valoraciones = computed(() => this.datos()?.valoraciones ?? []);
@@ -89,8 +100,6 @@ export class Perfil {
   /** Media calculada en el front a partir de las valoraciones; null si no hay ninguna. */
   readonly media = computed(() => mediaValoraciones(this.valoraciones()));
 
-  // feature/reportes has no public GET /usuarios/:id; do not show mock profile data as real.
-  // Las valoraciones sí vienen del back, así que la media y el número se pasan.
   readonly reportUserTarget = computed<UsuarioReporteTarget | null>(() => {
     const user = this.usuario();
     if (!user) {
@@ -98,8 +107,8 @@ export class Perfil {
     }
     return {
       id: user.id,
-      username: null,
-      foto: null,
+      username: user.username,
+      foto: user.foto,
       valoracion: this.media(),
       numValoraciones: this.numValoraciones(),
     };
@@ -170,6 +179,17 @@ export class Perfil {
     this.articulos.update((lista) => lista.filter((a) => a.id !== id));
   }
 
+  /**
+   * Se mezcla con el usuario actual por si la respuesta del PUT no trae todos los
+   * campos del perfil (p. ej. creado_en).
+   */
+  protected onPerfilGuardado(actualizado: UsuarioPropio): void {
+    this.usuario.update((u) => (u ? { ...u, ...actualizado } : actualizado));
+    const { nombre, apellidos, username, foto } = actualizado;
+    this.sesion.updateProfile({ nombre, apellidos, username, foto });
+    this.editarPerfilOpen.set(false);
+  }
+
   protected openUserReport(): void {
     if (this.esPropio || !this.reportUserTarget()) {
       return;
@@ -188,7 +208,7 @@ export class Perfil {
     this.reportSuccess.set(true);
   }
 
-  private cargar(usuario: Usuario, articulos$: ReturnType<PerfilService['getMisArticulos']>) {
+  private cargar(usuario: Usuario, articulos$: Observable<ArticuloPerfil[]>) {
     return forkJoin({
       articulos: articulos$,
       valoraciones: this.valoracionesService.getDeUsuario(usuario.id),

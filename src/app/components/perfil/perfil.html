@@ -14,7 +14,10 @@
         <div class="hero__texto">
           <p class="eyebrow">{{ esPropio ? 'Tu perfil' : 'Perfil' }}</p>
           <h1 class="hero__nombre">{{ u.username }}</h1>
-          <p class="meta">{{ u.localizacion }} · En SecondLoop desde {{ anio(u.creado_en) }}</p>
+          <p class="meta">
+            @if (u.localizacion) { {{ u.localizacion }} · }
+            En SecondLoop desde {{ anio(u.creado_en) }}
+          </p>
           @if (usuarioPropio(); as p) {
             <p class="meta">{{ p.nombre }} {{ p.apellidos }} · {{ p.email }}</p>
           }
@@ -33,12 +36,21 @@
       </div>
 
       @if (esPropio) {
-        <!-- Sin lógica todavía -->
-        <button type="button" class="btn-outline">Editar perfil</button>
+        <button type="button" class="btn-outline" (click)="editarPerfilOpen.set(true)">Editar perfil</button>
       } @else {
         <button type="button" class="btn-outline" (click)="openUserReport()">Reportar usuario</button>
       }
     </section>
+
+    @if (editarPerfilOpen()) {
+      @if (usuarioPropio(); as p) {
+        <app-editar-perfil
+          [usuario]="p"
+          (cerrar)="editarPerfilOpen.set(false)"
+          (guardado)="onPerfilGuardado($event)"
+        />
+      }
+    }
 
     @if (reportSuccess()) {
       <p class="report-success" role="status">{{ reportSuccessMessage() }}</p>
@@ -98,8 +110,10 @@
 
       @if (pestana() === 'armario') {
         @if (esPropio) {
-          <!-- Misma ruta que "+ Vender" en la navbar; la página aún no existe -->
-          <a class="btn-primario" routerLink="/articulos/nuevo">+ Subir prenda</a>
+          <!-- Abre el mismo modal que "+ Vender" en la navbar -->
+          <button type="button" class="btn-primario" (click)="formularioArticulo.abrir()">
+            + Subir prenda
+          </button>
         }
 
         <div class="grid">
@@ -190,5 +204,15 @@
         </div>
       }
     </section>
+  </main>
+} @else if (error()) {
+  <main class="perfil">
+    <p class="vacio" role="alert">
+      {{ esPropio ? 'No se ha podido cargar tu perfil.' : 'Este usuario no existe o no se ha podido cargar.' }}
+    </p>
+  </main>
+} @else if (cargando()) {
+  <main class="perfil">
+    <p class="vacio" role="status">Cargando perfil…</p>
   </main>
 }

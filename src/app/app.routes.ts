@@ -11,11 +11,14 @@ import { ModeracionHistorial } from './components/moderacion/moderacion-historia
 import { moderatorGuard } from './guards/moderator.guard';
 import { Mensajes } from './components/mensajes/mensajes';
 import { authGuard } from './guards/auth.guard';
+import { abrirFormularioArticulo } from './guards/abrir-formulario-articulo.guard';
 import { administratorGuard } from './guards/administrator.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'articulo/:id', component: ArticuloDetalle },
+  // No es una página: abre el modal "Vende una prenda" y redirige al perfil (enlaces antiguos).
+  { path: 'articulos/nuevo', canActivate: [authGuard, abrirFormularioArticulo], children: [] },
   { path: 'login', component: Login },
   { path: 'registro', component: Registro },
   { path: 'perfil', component: Perfil, data: { propio: true } },

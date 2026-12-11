@@ -11,8 +11,8 @@ export interface UsuarioPublico {
   id: number;
   username: string;
   foto: string | null;
-  /** Provincia del usuario. */
-  localizacion: string;
+  /** Provincia del usuario; puede faltar en la tabla. */
+  localizacion: string | null;
   /** Fecha ISO. */
   creado_en: string;
 }
@@ -25,6 +25,9 @@ export interface UsuarioPropio extends UsuarioPublico {
 }
 
 export type Usuario = UsuarioPublico | UsuarioPropio;
+
+/** Body de PUT /api/usuarios/perfil. */
+export type DatosEditablesPerfil = Pick<UsuarioPropio, 'nombre' | 'apellidos' | 'username' | 'email' | 'foto'>;
 
 export interface FotoArticulo {
   id: number;

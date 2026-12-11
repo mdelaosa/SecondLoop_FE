@@ -13,3 +13,10 @@
     <app-footer />
   }
 </div>
+
+@if (formularioArticulo.abierto()) {
+  <app-articulo-form
+    (cerrar)="formularioArticulo.cerrar()"
+    (guardado)="articuloCreado($event)"
+  />
+}

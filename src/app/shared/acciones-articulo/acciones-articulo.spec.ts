@@ -125,6 +125,30 @@ describe('AccionesArticulo', () => {
     expect(eliminado).toHaveBeenCalledWith(7);
   });
 
+  it('editar carga el artículo completo y abre el modal', async () => {
+    await crear('PUBLICADO');
+    await abrirMenu();
+    await elegir('Editar');
+
+    http.expectOne(`${API_BASE_URL}/articulos/7`).flush({
+      id: 7,
+      estado: 'PUBLICADO',
+      titulo: 'Abrigo',
+      descripcion: 'Lana',
+      precio: '20.00',
+      talla: 'M',
+      genero: 'M',
+      marca: null,
+      estado_conservacion: 'NUEVO',
+      categoria_id: 1,
+      fotos: [],
+    });
+    await fixture.whenStable();
+    http.expectOne(`${API_BASE_URL}/categorias`).flush([]);
+
+    expect(el.querySelector('app-articulo-form h2')?.textContent).toContain('Edita tu prenda');
+  });
+
   it('muestra el message del back en un 409 y desactiva el botón mientras espera', async () => {
     await crear('BORRADOR', 'detalle');
     el.querySelector<HTMLButtonElement>('.btn-primary')!.click();
