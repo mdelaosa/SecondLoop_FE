@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ServiceAuth } from '../../services/service-auth';
@@ -25,8 +25,8 @@ export class Registro {
   ServicioAuth = inject(ServiceAuth);
   router = inject(Router);
 
-  mensajeExito = '';
-  mensajeError = '';
+  readonly mensajeExito = signal('');
+  readonly mensajeError = signal('');
 
   registroForm = new FormGroup({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -41,8 +41,8 @@ export class Registro {
 
   async onSubmit(event: Event) {
     event.preventDefault();
-    this.mensajeExito = '';
-    this.mensajeError = '';
+    this.mensajeExito.set('');
+    this.mensajeError.set('');
     const formValue = this.registroForm.getRawValue();
 
     try {
@@ -51,11 +51,11 @@ export class Registro {
         codigo_postal: Number(formValue.codigo_postal),
         localizacion: `${formValue.provincia}, ${formValue.codigo_postal}`
       });
-      this.mensajeExito = 'Cuenta creada correctamente. Te llevamos al inicio de sesión…';
+      this.mensajeExito.set('Cuenta creada correctamente. Te llevamos al inicio de sesión…');
       this.registroForm.reset();
       setTimeout(() => this.router.navigate(['/login']), 2000);
     } catch (error) {
-      this.mensajeError = 'No se ha podido crear la cuenta. Revisa los datos o prueba con otro email.';
+      this.mensajeError.set('No se ha podido crear la cuenta. Revisa los datos o prueba con otro email.');
     }
   }
 }

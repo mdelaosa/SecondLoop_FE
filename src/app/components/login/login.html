@@ -1,5 +1,6 @@
 <section class="login">
   <div class="tarjeta">
+    <a class="cerrar" routerLink="/" aria-label="Cerrar y volver al inicio">&times;</a>
     <p class="logo">SecondLoop</p>
     <h1>Qué bueno verte de nuevo</h1>
     <p class="subtitulo">Entra para continuar donde lo dejaste</p>
@@ -19,8 +20,8 @@
 
       <button type="submit" [disabled]="loginForm.invalid">Iniciar sesión</button>
 
-      @if (mensajeError) {
-        <p class="aviso aviso-error">{{ mensajeError }}</p>
+      @if (mensajeError()) {
+        <p class="aviso aviso-error">{{ mensajeError() }}</p>
       }
     </form>
 

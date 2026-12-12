@@ -4,19 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdministrationPageHeader } from '../page-header/page-header';
 import {
   AdministrationApiService,
-  AdministrationMonthlyStatistic,
   AdministrationStatistics,
 } from '../../../services/administration-api.service';
 import { AuthSessionService } from '../../../services/auth-session.service';
-
-const MOCK_MONTHLY_STATISTICS: AdministrationMonthlyStatistic[] = [
-  { mes: 'Jul 2026', publicados: 2, vendidos: 1 },
-  { mes: 'Ago 2026', publicados: 3, vendidos: 0 },
-  { mes: 'Sep 2026', publicados: 1, vendidos: 2 },
-  { mes: 'Oct 2026', publicados: 4, vendidos: 1 },
-  { mes: 'Nov 2026', publicados: 2, vendidos: 1 },
-  { mes: 'Dic 2026', publicados: 6, vendidos: 4 },
-];
 
 interface SummaryMetric {
   label: string;
@@ -44,9 +34,10 @@ export class AdministracionResumen {
   });
   readonly metrics = signal<SummaryMetric[]>([]);
   readonly statistics = signal<AdministrationStatistics | null>(null);
-  readonly chartPoints = MOCK_MONTHLY_STATISTICS;
   readonly chartRange = signal<1 | 3 | 6>(6);
-  readonly visibleChartPoints = computed(() => this.chartPoints.slice(-this.chartRange()));
+  readonly visibleChartPoints = computed(() =>
+    this.statistics()?.grafica_ultimos_6_meses.slice(-this.chartRange()) ?? [],
+  );
   readonly chartPeriodLabel = computed(() => {
     const range = this.chartRange();
     return range === 1 ? 'el mes actual' : `los últimos ${range} meses`;
@@ -55,7 +46,6 @@ export class AdministracionResumen {
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
-    // GET /api/estadisticas sigue activo para contadores y salud; usar su serie mensual cuando haya histórico suficiente.
     this.api
       .getStatistics()
       .pipe(takeUntilDestroyed(this.destroyRef))
