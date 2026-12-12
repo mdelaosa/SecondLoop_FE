@@ -38,6 +38,13 @@ describe('Login', () => {
     expect(component).toBeTruthy();
   });
 
+  it('ofrece un enlace para cerrar y volver al inicio', () => {
+    const cerrar = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.cerrar');
+
+    expect(cerrar?.getAttribute('aria-label')).toBe('Cerrar y volver al inicio');
+    expect(cerrar?.getAttribute('href')).toBe('/');
+  });
+
   it('avisa de que la cuenta está desactivada cuando el back responde "Usuario desactivado"', async () => {
     const aviso = await enviarConError(
       new HttpErrorResponse({ status: 401, error: { message: 'Usuario desactivado' } }),
