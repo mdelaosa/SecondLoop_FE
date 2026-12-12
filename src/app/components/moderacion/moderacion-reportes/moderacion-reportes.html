@@ -27,27 +27,7 @@
           @if (loading()) {
             <p>Cargando reportes…</p>
           } @else {
-            <p>{{ filteredReports().length }} pendientes</p>
-          }
-        </div>
-        <div class="filter">
-          <button
-            class="filter-button"
-            type="button"
-            aria-haspopup="true"
-            [attr.aria-expanded]="filterMenuOpen()"
-            (click)="toggleFilterMenu()"
-          >
-            <img src="/assets/moderacion/filtro.svg" alt="" />
-            Filtrar
-          </button>
-          @if (filterMenuOpen()) {
-            <div class="filter-menu" role="group" aria-label="Filtrar reportes">
-              <button type="button" (click)="setFilter('TODOS')">Todos los reportes</button>
-              <button type="button" disabled title="El API no proporciona prioridad">
-                Alta prioridad
-              </button>
-            </div>
+            <p>{{ reports().length }} pendientes</p>
           }
         </div>
       </header>
@@ -56,7 +36,7 @@
         @if (loadError(); as error) {
           <p class="empty-queue" role="alert">{{ error }}</p>
         } @else {
-          @for (report of filteredReports(); track report.id) {
+          @for (report of reports(); track report.id) {
             <button
               class="report-row"
               [class.selected]="selectedReportId() === report.id"
@@ -83,7 +63,7 @@
             @if (loading()) {
               <p class="empty-queue" role="status">Cargando reportes…</p>
             } @else {
-              <p class="empty-queue" role="status">No hay reportes pendientes con este filtro.</p>
+              <p class="empty-queue" role="status">No hay reportes pendientes.</p>
             }
           }
         }
@@ -251,7 +231,7 @@
             <strong>{{ actionLabel(item.moderation.accion) }}</strong>
             <span>{{ targetLabel(item.report) }} · REP-{{ item.report.id }}</span>
           </div>
-          <span class="activity-moderator">Moderador #{{ item.moderation.moderador_id }}</span>
+          <span class="activity-moderator">{{ responsibleLabel(item.moderation) }}</span>
           <time>{{ formatDate(item.moderation.creado_en) }}</time>
         </div>
       } @empty {

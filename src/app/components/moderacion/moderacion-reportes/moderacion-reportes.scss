@@ -84,54 +84,6 @@ h1 {
   font-size: 14px;
 }
 
-.filter {
-  position: relative;
-}
-
-.filter-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 0 5px 5px;
-  border: 0;
-  color: #747570;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.filter-menu {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 5px);
-  right: 0;
-  display: grid;
-  width: 180px;
-  padding: 5px;
-  border: 1px solid var(--sl-border);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 8px 20px rgba(20, 32, 28, 0.12);
-}
-
-.filter-menu button {
-  padding: 8px;
-  border: 0;
-  border-radius: 5px;
-  color: var(--sl-text);
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.filter-menu button:hover,
-.filter-menu button:focus-visible {
-  background: #f0f7f4;
-}
-
 .report-row {
   position: relative;
   display: grid;
