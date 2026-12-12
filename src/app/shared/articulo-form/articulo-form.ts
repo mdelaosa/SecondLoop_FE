@@ -29,7 +29,7 @@ import {
   Genero,
   Talla,
 } from '../../models/enums';
-import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ArticuloService } from '../../services/articulo.service';
 import { ArticulosService, DatosArticulo } from '../../services/articulos.service';
 import { Categoria, CategoriasService } from '../../services/categorias.service';
 
@@ -73,7 +73,7 @@ interface FotoNueva {
 })
 export class ArticuloForm implements OnInit {
   private readonly articulosService = inject(ArticulosService);
-  private readonly articulosApi = inject(ArticulosApiService);
+  private readonly articuloService = inject(ArticuloService);
   private readonly categoriasService = inject(CategoriasService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -256,7 +256,7 @@ export class ArticuloForm implements OnInit {
     // En orden: si falla un paso, no se siguen tocando las fotos.
     return concat(...pasos).pipe(
       last(),
-      switchMap(() => this.articulosApi.obtenerPorId(id)),
+      switchMap(() => this.articuloService.getById(id)),
     );
   }
 

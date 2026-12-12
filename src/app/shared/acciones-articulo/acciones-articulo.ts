@@ -22,7 +22,7 @@ import {
 } from '../../models/acciones-articulo';
 import { Articulo } from '../../models/articulo';
 import { EstadoArticulo } from '../../models/enums';
-import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ArticuloService } from '../../services/articulo.service';
 import { ArticulosService } from '../../services/articulos.service';
 import { ArticuloForm } from '../articulo-form/articulo-form';
 import { ModalConfirmacion } from '../modal-confirmacion/modal-confirmacion';
@@ -51,7 +51,7 @@ export interface ArticuloConEstado {
 })
 export class AccionesArticulo {
   private readonly articulosService = inject(ArticulosService);
-  private readonly articulosApi = inject(ArticulosApiService);
+  private readonly articuloService = inject(ArticuloService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -163,8 +163,8 @@ export class AccionesArticulo {
       return;
     }
     this.enCurso.set(true);
-    this.articulosApi
-      .obtenerPorId(id)
+    this.articuloService
+      .getById(id)
       .pipe(
         finalize(() => this.enCurso.set(false)),
         takeUntilDestroyed(this.destroyRef),
