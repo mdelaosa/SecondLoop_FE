@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { ALERTA_ESTADO } from '../../../models/acciones-articulo';
 import { Articulo } from '../../../models/articulo';
@@ -13,6 +13,8 @@ import {
 import { AccionesArticulo } from '../../../shared/acciones-articulo/acciones-articulo';
 import { EstadoBadge } from '../../../shared/estado-badge/estado-badge';
 import { ValoracionesService } from '../../../services/valoraciones.service';
+import { AuthService } from '../../../services/auth.service';
+import { ConversacionesService } from '../../../services/conversaciones.service';
 import { formatearNota, mediaValoraciones } from '../../../utils/valoraciones';
 import { TipoReporte } from '../../../models/moderacion';
 import {
@@ -36,6 +38,9 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 })
 export class ArticuloInfo {
   private readonly valoracionesService = inject(ValoracionesService);
+  private readonly auth = inject(AuthService);
+  private readonly conversaciones = inject(ConversacionesService);
+  private readonly router = inject(Router);
 
   readonly articulo = input.required<Articulo>();
   /** El artículo es del usuario logueado: acciones de propietario en vez de contactar. */
@@ -47,6 +52,11 @@ export class ArticuloInfo {
   protected readonly reportDialogOpen = signal(false);
   protected readonly reportSuccess = signal(false);
   protected readonly reportSuccessMessage = signal('');
+  protected readonly abriendoConversacion = signal(false);
+  protected readonly errorContacto = signal<string | null>(null);
+  protected readonly mostrarContacto = computed(
+    () => !this.auth.estaAutenticado() || this.auth.rol() === 'USUARIO',
+  );
 
   // Number(): el back puede mandar el DECIMAL como texto ("38.00").
   protected readonly precio = computed(() => formatoPrecio.format(Number(this.articulo().precio)));
@@ -113,6 +123,35 @@ export class ArticuloInfo {
       numValoraciones: this.numValoraciones(),
     };
   });
+
+  protected async preguntarAlVendedor(): Promise<void> {
+    if (this.articulo().estado !== 'PUBLICADO' || this.esPropio() || this.abriendoConversacion()) {
+      return;
+    }
+
+    if (!this.auth.estaAutenticado()) {
+      await this.router.navigateByUrl('/login');
+      return;
+    }
+
+    if (this.auth.rol() !== 'USUARIO') {
+      return;
+    }
+
+    this.abriendoConversacion.set(true);
+    this.errorContacto.set(null);
+    try {
+      const conversacion = await this.conversaciones.iniciarConversacion(this.articulo().id);
+      const navegacionCompletada = await this.router.navigate(['/mensajes', conversacion.id]);
+      if (!navegacionCompletada) {
+        this.errorContacto.set('No se pudo abrir la conversación. Inténtalo de nuevo.');
+      }
+    } catch {
+      this.errorContacto.set('No se pudo abrir la conversación. Inténtalo de nuevo.');
+    } finally {
+      this.abriendoConversacion.set(false);
+    }
+  }
 
   protected openReportDialog(): void {
     if (this.articulo().estado !== 'PUBLICADO') {
