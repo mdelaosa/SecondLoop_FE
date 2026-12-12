@@ -41,7 +41,7 @@
       }
       <small class="vendedor__provincia">{{ a.localizacion }}</small>
     </div>
-    <a class="vendedor__perfil" [routerLink]="['/usuarios', a.vendedor_id]">
+    <a class="vendedor__perfil" [routerLink]="esPropio() ? ['/perfil'] : ['/usuarios', a.vendedor_id]">
       Ver perfil
       <img
         src="assets/articulo-detalle/icon-chevron-right-green.svg"

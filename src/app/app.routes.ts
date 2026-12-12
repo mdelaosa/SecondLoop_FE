@@ -13,6 +13,7 @@ import { Mensajes } from './components/mensajes/mensajes';
 import { authGuard } from './guards/auth.guard';
 import { abrirFormularioArticulo } from './guards/abrir-formulario-articulo.guard';
 import { administratorGuard } from './guards/administrator.guard';
+import { perfilPropioGuard } from './guards/perfil-propio.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -22,7 +23,12 @@ export const routes: Routes = [
   { path: 'login', component: Login },
   { path: 'registro', component: Registro },
   { path: 'perfil', component: Perfil, data: { propio: true } },
-  { path: 'usuarios/:id', component: Perfil, data: { propio: false } },
+  {
+    path: 'usuarios/:id',
+    component: Perfil,
+    canActivate: [perfilPropioGuard],
+    data: { propio: false },
+  },
   {
     path: 'administracion',
     canActivate: [administratorGuard],
