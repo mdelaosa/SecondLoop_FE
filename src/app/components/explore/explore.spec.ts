@@ -70,6 +70,7 @@ const apiArticles: ArticuloResumen[] = [
 describe('Explore', () => {
   const authenticated = signal(false);
   const authRole = signal<Rol | null>(null);
+  const currentUserId = signal<number | null>(null);
   let component: Explore;
   let fixture: ComponentFixture<Explore>;
   let httpMock: HttpTestingController;
@@ -77,6 +78,7 @@ describe('Explore', () => {
   beforeEach(async () => {
     authenticated.set(false);
     authRole.set(null);
+    currentUserId.set(null);
     await TestBed.configureTestingModule({
       imports: [Explore],
       providers: [
@@ -85,7 +87,11 @@ describe('Explore', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { estaAutenticado: () => authenticated(), rol: authRole },
+          useValue: {
+            estaAutenticado: () => authenticated(),
+            rol: authRole,
+            usuarioId: currentUserId,
+          },
         },
       ],
     }).compileComponents();
@@ -344,6 +350,7 @@ describe('Explore', () => {
 
     authenticated.set(true);
     authRole.set('USUARIO');
+    currentUserId.set(2);
     fixture.detectChanges();
     const favorite = fixture.nativeElement.querySelector('.favorite-toggle') as HTMLButtonElement;
 
@@ -363,6 +370,20 @@ describe('Explore', () => {
 
       expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
     }
+  });
+
+  it("should hide favorite controls on the logged-in user's own products only", () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    currentUserId.set(1);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(0);
+
+    currentUserId.set(2);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(8);
   });
 });
 

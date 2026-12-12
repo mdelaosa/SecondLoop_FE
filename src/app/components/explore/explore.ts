@@ -21,6 +21,7 @@ type FilterName = 'gender' | 'category' | 'size' | 'condition' | 'location';
 
 interface Product {
   id: number;
+  sellerId: number;
   brand: string;
   name: string;
   size: string;
@@ -133,9 +134,6 @@ export class Explore implements OnInit {
   readonly selectedCondition = signal('');
   readonly selectedLocation = signal('');
   readonly favoriteIds = signal<Set<number>>(new Set());
-  readonly canFavorite = computed(
-    () => this.auth.estaAutenticado() && this.auth.rol() === 'USUARIO',
-  );
 
   ngOnInit(): void {
     const categoryIdParam = this.route.snapshot.queryParamMap.get('categoria_id');
@@ -423,6 +421,16 @@ export class Explore implements OnInit {
     return this.favoriteIds().has(productId);
   }
 
+  canFavorite(product: Product): boolean {
+    const userId = this.auth.usuarioId();
+    return (
+      this.auth.estaAutenticado() &&
+      this.auth.rol() === 'USUARIO' &&
+      userId !== null &&
+      product.sellerId !== userId
+    );
+  }
+
   toggleFavorite(productId: number): void {
     this.favoriteIds.update((favorites) => {
       const nextFavorites = new Set(favorites);
@@ -440,6 +448,7 @@ export class Explore implements OnInit {
 
     return {
       id: article.id,
+      sellerId: article.vendedor_id,
       brand: article.marca ?? '',
       name: article.titulo,
       size: ETIQUETA_TALLA[article.talla],
