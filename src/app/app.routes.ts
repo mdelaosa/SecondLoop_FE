@@ -1,25 +1,40 @@
 import { Routes } from '@angular/router';
-import { Conversacion } from './components/conversacion/conversacion';
 import { Home } from './components/home/home';
-import { ArticuloDetalle } from './components/articulo-detalle/articulo-detalle';
-import { Login } from './components/login/login';
-import { Registro } from './components/registro/registro';
-import { Perfil } from './components/perfil/perfil';
-import { ModeracionShell } from './components/moderacion/moderacion/moderacion';
-import { ModeracionReportes } from './components/moderacion/moderacion-reportes/moderacion-reportes';
-import { ModeracionHistorial } from './components/moderacion/moderacion-historial/moderacion-historial';
-import { moderatorGuard } from './guards/moderator.guard';
-import { Mensajes } from './components/mensajes/mensajes';
 import { authGuard } from './guards/auth.guard';
+import { moderatorGuard } from './guards/moderator.guard';
 import { administratorGuard } from './guards/administrator.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
-  { path: 'articulo/:id', component: ArticuloDetalle },
-  { path: 'login', component: Login },
-  { path: 'registro', component: Registro },
-  { path: 'perfil', component: Perfil, data: { propio: true } },
-  { path: 'usuarios/:id', component: Perfil, data: { propio: false } },
+  {
+    path: 'articulos',
+    loadComponent: () => import('./components/explore/explore').then((module) => module.Explore),
+  },
+  {
+    path: 'articulo/:id',
+    loadComponent: () =>
+      import('./components/articulo-detalle/articulo-detalle').then(
+        (module) => module.ArticuloDetalle,
+      ),
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./components/login/login').then((module) => module.Login),
+  },
+  {
+    path: 'registro',
+    loadComponent: () => import('./components/registro/registro').then((module) => module.Registro),
+  },
+  {
+    path: 'perfil',
+    loadComponent: () => import('./components/perfil/perfil').then((module) => module.Perfil),
+    data: { propio: true },
+  },
+  {
+    path: 'usuarios/:id',
+    loadComponent: () => import('./components/perfil/perfil').then((module) => module.Perfil),
+    data: { propio: false },
+  },
   {
     path: 'administracion',
     canActivate: [administratorGuard],
@@ -67,13 +82,38 @@ export const routes: Routes = [
   },
   {
     path: 'moderacion',
-    component: ModeracionShell,
+    loadComponent: () =>
+      import('./components/moderacion/moderacion/moderacion').then(
+        (module) => module.ModeracionShell,
+      ),
     canActivate: [moderatorGuard],
     children: [
-      { path: '', component: ModeracionReportes },
-      { path: 'historial', component: ModeracionHistorial },
+      {
+        path: '',
+        loadComponent: () =>
+          import('./components/moderacion/moderacion-reportes/moderacion-reportes').then(
+            (module) => module.ModeracionReportes,
+          ),
+      },
+      {
+        path: 'historial',
+        loadComponent: () =>
+          import('./components/moderacion/moderacion-historial/moderacion-historial').then(
+            (module) => module.ModeracionHistorial,
+          ),
+      },
     ],
   },
-  { path: 'mensajes', component: Mensajes, canActivate: [authGuard] },
-  { path: 'mensajes/:id', component: Conversacion, canActivate: [authGuard] },
+  {
+    path: 'mensajes',
+    loadComponent: () =>
+      import('./components/mensajes/mensajes').then((module) => module.Mensajes),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'mensajes/:id',
+    loadComponent: () =>
+      import('./components/conversacion/conversacion').then((module) => module.Conversacion),
+    canActivate: [authGuard],
+  },
 ];

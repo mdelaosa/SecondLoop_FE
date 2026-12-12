@@ -1,12 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
 import { API_BASE_URL } from '../../config';
+import { vi } from 'vitest';
 import { Valoracion } from '../../models/valoracion';
-import { ArticulosApiService } from '../../services/articulos-api.service';
+import { AuthService } from '../../services/auth.service';
 import { ReportesApiService } from '../../services/reportes-api.service';
 import { ArticuloDetalle } from './articulo-detalle';
 import { ArticuloInfo } from './info/articulo-info';
@@ -53,19 +54,18 @@ describe('ArticuloDetalle', () => {
   let fixture: ComponentFixture<ArticuloDetalle>;
   let el: HTMLElement;
   let httpMock: HttpTestingController;
-  const articulosApi = {
-    obtenerPorId: vi.fn().mockReturnValue(of(ARTICULO_MOCK)),
-  };
+  const usuarioId = signal<number | null>(null);
 
   beforeEach(async () => {
-    articulosApi.obtenerPorId.mockReturnValue(of(ARTICULO_MOCK));
+    usuarioId.set(null);
+    moderationApi.createReport.mockReset();
     moderationApi.createReport.mockResolvedValue(undefined);
     await TestBed.configureTestingModule({
       imports: [ArticuloDetalle],
       providers: [
-        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -73,14 +73,18 @@ describe('ArticuloDetalle', () => {
             paramMap: of(convertToParamMap({ id: '1' })),
           },
         },
-        { provide: ArticulosApiService, useValue: articulosApi },
         { provide: ReportesApiService, useValue: moderationApi },
+        { provide: AuthService, useValue: { usuarioId } },
       ],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ArticuloDetalle);
     el = fixture.nativeElement;
+    fixture.detectChanges();
+    const request = httpMock.expectOne(`${API_BASE_URL}/articulos/1`);
+    expect(request.request.method).toBe('GET');
+    request.flush(ARTICULO_MOCK);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -98,7 +102,6 @@ describe('ArticuloDetalle', () => {
   afterEach(() => httpMock.verify());
 
   it('carga el artículo de la URL desde la API y conserva los DECIMAL como texto', () => {
-    expect(articulosApi.obtenerPorId).toHaveBeenCalledWith(1);
     expect(el.querySelector('h1')?.textContent).toContain('Chaqueta denim vintage');
     expect(el.querySelector('.info__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
   });
@@ -113,6 +116,15 @@ describe('ArticuloDetalle', () => {
   it('no ofrece comprar (el enunciado no tiene compra)', () => {
     expect(el.textContent).not.toContain('Comprar');
     expect(el.textContent).toContain('Preguntar al vendedor');
+  });
+
+  it('muestra las acciones del propietario sin ofrecer contacto ni favoritos', () => {
+    usuarioId.set(ARTICULO_MOCK.vendedor_id);
+    fixture.detectChanges();
+
+    expect(el.querySelector('[aria-label="Opciones del artículo"]')).not.toBeNull();
+    expect(el.querySelector('.galeria__favorito')).toBeNull();
+    expect(el.textContent).not.toContain('Preguntar al vendedor');
   });
 
   it('enlaza las migas con Explora y el perfil con /usuarios/:id', () => {

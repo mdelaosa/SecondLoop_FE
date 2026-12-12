@@ -4,6 +4,13 @@
   background: var(--sl-bg-page);
 }
 
+.detalle__volver-explorar {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  color: var(--sl-primary);
+}
+
 .detalle {
   max-width: 1280px;
   margin: 0 auto;
@@ -86,4 +93,8 @@
   padding: 32px;
   color: var(--sl-text-muted);
   text-align: center;
+}
+
+.detalle-estado--error {
+  color: #b3261e;
 }

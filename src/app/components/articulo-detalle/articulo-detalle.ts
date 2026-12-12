@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { EMPTY, catchError, finalize, switchMap, tap } from 'rxjs';
 import { Articulo } from '../../models/articulo';
-import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ArticuloService } from '../../services/articulo.service';
 import { AuthService } from '../../services/auth.service';
 import { ArticuloGaleria } from './galeria/articulo-galeria';
 import { ArticuloInfo } from './info/articulo-info';
@@ -16,19 +16,20 @@ import { ArticuloSobre } from './sobre/articulo-sobre';
   styleUrl: './articulo-detalle.scss',
   templateUrl: './articulo-detalle.html',
 })
-export class ArticuloDetalle {
+export class ArticuloDetalle implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly articuloService = inject(ArticuloService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
-  private readonly articulosApi = inject(ArticulosApiService);
 
-  protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => Number(p.get('id')))), {
-    initialValue: 0,
-  });
   protected readonly articulo = signal<Articulo | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly imagenes = computed(() => this.articulo()?.fotos.map((foto) => foto.imagen) ?? []);
+
+  protected readonly imagenes = computed(
+    () => this.articulo()?.fotos.map((foto) => foto.imagen) ?? [],
+  );
 
   /** Solo decide qué se pinta; quién puede hacer qué lo valida el back. */
   protected readonly esPropio = computed(() => {
@@ -36,43 +37,44 @@ export class ArticuloDetalle {
     return usuarioId !== null && this.articulo()?.vendedor_id === usuarioId;
   });
 
-  constructor() {
-    effect((onCleanup) => {
-      const id = this.id();
-      this.loading.set(true);
-      this.loadError.set(null);
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(
+        switchMap((params) => {
+          const id = Number(params.get('id'));
+          this.articulo.set(null);
+          this.loadError.set(null);
+          this.loading.set(true);
 
-      if (!Number.isSafeInteger(id) || id <= 0) {
-        this.loading.set(false);
-        this.loadError.set('El identificador del artículo no es válido.');
-        return;
-      }
+          if (!Number.isSafeInteger(id) || id < 1) {
+            this.loadError.set('El identificador del artículo no es válido.');
+            this.loading.set(false);
+            return EMPTY;
+          }
 
-      const subscription = this.articulosApi.obtenerPorId(id).subscribe({
-        next: (articulo) => {
-          this.articulo.set(articulo);
-          this.loading.set(false);
-        },
-        error: (error: unknown) => {
-          this.loading.set(false);
-          this.loadError.set(
-            error instanceof HttpErrorResponse && error.status === 404
-              ? 'No se encontró este artículo.'
-              : 'No se pudo cargar el artículo. Inténtalo de nuevo más tarde.',
+          return this.articuloService.getById(id).pipe(
+            tap((articulo) => this.articulo.set(articulo)),
+            catchError((error: unknown) => {
+              this.loadError.set(
+                error instanceof HttpErrorResponse && error.status === 404
+                  ? 'No se encontró este artículo.'
+                  : 'No se pudo cargar el artículo solicitado.',
+              );
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
           );
-        },
-      });
-
-      onCleanup(() => subscription.unsubscribe());
-    });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
   }
-
   /** Sustituye el artículo por el que devuelve el PATCH, conservando lo que no traiga. */
   protected actualizarArticulo(actualizado: Articulo): void {
     this.articulo.update((actual) => (actual ? { ...actual, ...actualizado } : actualizado));
   }
 
   protected articuloEliminado(): void {
-    this.router.navigate(['/perfil']);
+    void this.router.navigate(['/perfil']);
   }
 }

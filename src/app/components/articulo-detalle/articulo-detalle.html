@@ -1,7 +1,10 @@
 @if (loading()) {
   <main class="detalle-estado" role="status">Cargando artículo…</main>
 } @else if (loadError(); as error) {
-  <main class="detalle-estado" role="alert">{{ error }}</main>
+  <main class="detalle-estado detalle-estado--error" role="alert">
+    <p>{{ error }}</p>
+    <a class="detalle__volver-explorar" routerLink="/articulos">Volver a explorar</a>
+  </main>
 } @else if (articulo(); as a) {
   <main class="detalle">
     <nav class="migas" aria-label="Migas de pan">

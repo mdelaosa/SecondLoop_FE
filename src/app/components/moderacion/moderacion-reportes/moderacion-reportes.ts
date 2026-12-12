@@ -3,7 +3,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Articulo } from '../../../models/articulo';
-import { ArticulosApiService } from '../../../services/articulos-api.service';
+import { ArticuloService } from '../../../services/articulo.service';
 import { AuthSessionService } from '../../../services/auth-session.service';
 import {
   AccionModeracionApi,
@@ -24,7 +24,7 @@ type ActividadReciente = { report: ReporteApi; moderation: ModeracionApi };
 export class ModeracionReportes {
   private readonly route = inject(ActivatedRoute);
   private readonly reportesApi = inject(ReportesApiService);
-  private readonly articulosApi = inject(ArticulosApiService);
+  private readonly articuloService = inject(ArticuloService);
   private readonly session = inject(AuthSessionService);
   private readonly destroyRef = inject(DestroyRef);
   private articleRequestId = 0;
@@ -316,7 +316,7 @@ export class ModeracionReportes {
 
     this.articleLoading.set(true);
     try {
-      const article = await firstValueFrom(this.articulosApi.obtenerPorId(report.articulo_id));
+      const article = await firstValueFrom(this.articuloService.getById(report.articulo_id));
       if (requestId === this.articleRequestId) {
         this.articleDetail.set(article);
       }
