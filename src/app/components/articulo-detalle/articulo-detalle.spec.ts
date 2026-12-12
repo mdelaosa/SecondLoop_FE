@@ -172,15 +172,13 @@ describe('ArticuloDetalle', () => {
     );
   });
 
-  it('alterna el estado de favorito', async () => {
+  it('mantiene oculto el favorito aunque el rol permita marcarlo', async () => {
     authenticated.set(true);
     authRole.set('USUARIO');
     fixture.detectChanges();
-    const boton = el.querySelector<HTMLButtonElement>('.galeria__favorito')!;
-    boton.click();
     await fixture.whenStable();
 
-    expect(boton.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('.galeria__favorito')).toBeNull();
   });
 });
 

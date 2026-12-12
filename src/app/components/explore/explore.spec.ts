@@ -345,20 +345,17 @@ describe('Explore', () => {
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(2);
   });
 
-  it('should toggle a favorite placeholder state', () => {
+  it('should keep favorite controls hidden while preserving their state logic', () => {
     expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
 
     authenticated.set(true);
     authRole.set('USUARIO');
     currentUserId.set(2);
     fixture.detectChanges();
-    const favorite = fixture.nativeElement.querySelector('.favorite-toggle') as HTMLButtonElement;
 
-    expect(favorite.getAttribute('aria-pressed')).toBe('false');
-    favorite.click();
-    fixture.detectChanges();
-
-    expect(favorite.getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
+    component.toggleFavorite(component.products()[0].id);
+    expect(component.isFavorite(component.products()[0].id)).toBe(true);
   });
 
   it('should hide favorite controls from moderators and administrators', () => {
@@ -372,18 +369,20 @@ describe('Explore', () => {
     }
   });
 
-  it("should hide favorite controls on the logged-in user's own products only", () => {
+  it('should retain favorite eligibility logic while keeping controls hidden', () => {
     authenticated.set(true);
     authRole.set('USUARIO');
     currentUserId.set(1);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(0);
+    expect(component.canFavorite(component.products()[0])).toBe(false);
 
     currentUserId.set(2);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(8);
+    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(0);
+    expect(component.canFavorite(component.products()[0])).toBe(true);
   });
 });
 
