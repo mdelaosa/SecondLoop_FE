@@ -99,7 +99,7 @@ export class AdministracionCategorias {
   openCategoryForm(): void {
     this.categoryName.set('');
     this.categoryCreateError.set(null);
-    this.categoryCreateSuccess.set(null);
+    this.clearCategoryMessages();
     this.categoryCreateOpen.set(true);
   }
 
@@ -126,8 +126,8 @@ export class AdministracionCategorias {
     }
 
     this.categorySaving.set(true);
+    this.clearCategoryMessages();
     this.categoryCreateError.set(null);
-    this.categoryCreateSuccess.set(null);
 
     this.api
       .createCategory(nombre)

@@ -26,8 +26,8 @@ export class Registro {
   ServicioAuth = inject(ServiceAuth);
   router = inject(Router);
 
-  mensajeExito = '';
-  mensajeError = '';
+  readonly mensajeExito = signal('');
+  readonly mensajeError = signal('');
 
   /** Foto de perfil elegida; el back la recibe en el campo `imagenes` (multipart). */
   readonly foto = signal<File | null>(null);
@@ -44,8 +44,8 @@ export class Registro {
 
   async onSubmit(event: Event) {
     event.preventDefault();
-    this.mensajeExito = '';
-    this.mensajeError = '';
+    this.mensajeExito.set('');
+    this.mensajeError.set('');
     const formValue = this.registroForm.getRawValue();
 
     const foto = this.foto();
@@ -65,12 +65,12 @@ export class Registro {
 
     try {
       await this.ServicioAuth.registrarUsuario(datos);
-      this.mensajeExito = 'Cuenta creada correctamente. Te llevamos al inicio de sesión…';
+      this.mensajeExito.set('Cuenta creada correctamente. Te llevamos al inicio de sesión…');
       this.registroForm.reset();
       this.foto.set(null);
       setTimeout(() => this.router.navigate(['/login']), 2000);
     } catch (error) {
-      this.mensajeError = 'No se ha podido crear la cuenta. Revisa los datos o prueba con otro email.';
+      this.mensajeError.set('No se ha podido crear la cuenta. Revisa los datos o prueba con otro email.');
     }
   }
 }
