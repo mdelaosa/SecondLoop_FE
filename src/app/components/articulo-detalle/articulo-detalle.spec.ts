@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { API_BASE_URL } from '../../config';
 import { vi } from 'vitest';
 import { Valoracion } from '../../models/valoracion';
+import type { Rol } from '../../models/rol';
 import { AuthService } from '../../services/auth.service';
 import { ReportesApiService } from '../../services/reportes-api.service';
 import { ArticuloDetalle } from './articulo-detalle';
@@ -55,9 +56,13 @@ describe('ArticuloDetalle', () => {
   let el: HTMLElement;
   let httpMock: HttpTestingController;
   const usuarioId = signal<number | null>(null);
+  const authenticated = signal(false);
+  const authRole = signal<Rol | null>(null);
 
   beforeEach(async () => {
     usuarioId.set(null);
+    authenticated.set(false);
+    authRole.set(null);
     moderationApi.createReport.mockReset();
     moderationApi.createReport.mockResolvedValue(undefined);
     await TestBed.configureTestingModule({
@@ -74,7 +79,10 @@ describe('ArticuloDetalle', () => {
           },
         },
         { provide: ReportesApiService, useValue: moderationApi },
-        { provide: AuthService, useValue: { usuarioId } },
+        {
+          provide: AuthService,
+          useValue: { usuarioId, estaAutenticado: () => authenticated(), rol: authRole },
+        },
       ],
     }).compileComponents();
 
@@ -127,6 +135,21 @@ describe('ArticuloDetalle', () => {
     expect(el.textContent).not.toContain('Preguntar al vendedor');
   });
 
+  it('no muestra la acción de favoritos si no hay sesión iniciada', () => {
+    expect(el.querySelector('.galeria__favorito')).toBeNull();
+  });
+
+  it('no muestra favoritos a moderadores ni administradores', () => {
+    authenticated.set(true);
+
+    for (const role of ['MODERADOR', 'ADMINISTRADOR'] as const) {
+      authRole.set(role);
+      fixture.detectChanges();
+
+      expect(el.querySelector('.galeria__favorito')).toBeNull();
+    }
+  });
+
   it('enlaza las migas con Explora y el perfil con /usuarios/:id', () => {
     const migas = el.querySelectorAll<HTMLAnchorElement>('.migas__link');
     expect(migas[0].getAttribute('href')).toBe('/articulos');
@@ -150,6 +173,9 @@ describe('ArticuloDetalle', () => {
   });
 
   it('alterna el estado de favorito', async () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    fixture.detectChanges();
     const boton = el.querySelector<HTMLButtonElement>('.galeria__favorito')!;
     boton.click();
     await fixture.whenStable();

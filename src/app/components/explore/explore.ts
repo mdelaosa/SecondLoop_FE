@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { ArticuloResumen } from '../../models/articulo';
 import { ETIQUETA_CONSERVACION, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
+import { AuthService } from '../../services/auth.service';
 import { ArticuloService } from '../../services/articulo.service';
 import { ExploreScrollService } from './explore-scroll.service';
 
@@ -42,6 +43,7 @@ interface Product {
 })
 export class Explore implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
   private readonly articuloService = inject(ArticuloService);
   private readonly exploreScrollService = inject(ExploreScrollService);
   private readonly route = inject(ActivatedRoute);
@@ -131,6 +133,9 @@ export class Explore implements OnInit {
   readonly selectedCondition = signal('');
   readonly selectedLocation = signal('');
   readonly favoriteIds = signal<Set<number>>(new Set());
+  readonly canFavorite = computed(
+    () => this.auth.estaAutenticado() && this.auth.rol() === 'USUARIO',
+  );
 
   ngOnInit(): void {
     const categoryIdParam = this.route.snapshot.queryParamMap.get('categoria_id');

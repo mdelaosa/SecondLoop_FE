@@ -1,11 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { API_BASE_URL } from '../../config';
 import type { ArticuloResumen } from '../../models/articulo';
 import type { EstadoConservacion, Genero, Talla } from '../../models/enums';
+import type { Rol } from '../../models/rol';
+import { AuthService } from '../../services/auth.service';
 import { Explore } from './explore';
 
 const article = (
@@ -65,14 +68,26 @@ const apiArticles: ArticuloResumen[] = [
 ];
 
 describe('Explore', () => {
+  const authenticated = signal(false);
+  const authRole = signal<Rol | null>(null);
   let component: Explore;
   let fixture: ComponentFixture<Explore>;
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    authenticated.set(false);
+    authRole.set(null);
     await TestBed.configureTestingModule({
       imports: [Explore],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { estaAutenticado: () => authenticated(), rol: authRole },
+        },
+      ],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
@@ -218,6 +233,10 @@ describe('Explore', () => {
     expect(sizeOptions).toEqual(['Todas', 'S', 'M', 'L', 'XL']);
     expect(genderOptions).toEqual(['Todas', 'Mujer', 'Hombre', 'Unisex']);
     expect(element.querySelector('#category-options [aria-label="Categorías"]')).toBeTruthy();
+    expect(element.querySelector('#category-options .filter-group-label')).toBeNull();
+    expect(element.querySelector('.category-filter > span')?.textContent?.trim()).toBe(
+      'Categoría',
+    );
     expect(categoryOptions).toHaveLength(5);
     expect(sizeOptions.some((size) => Number.isInteger(Number(size)))).toBe(false);
   });
@@ -321,6 +340,11 @@ describe('Explore', () => {
   });
 
   it('should toggle a favorite placeholder state', () => {
+    expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
+
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    fixture.detectChanges();
     const favorite = fixture.nativeElement.querySelector('.favorite-toggle') as HTMLButtonElement;
 
     expect(favorite.getAttribute('aria-pressed')).toBe('false');
@@ -328,6 +352,17 @@ describe('Explore', () => {
     fixture.detectChanges();
 
     expect(favorite.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('should hide favorite controls from moderators and administrators', () => {
+    authenticated.set(true);
+
+    for (const role of ['MODERADOR', 'ADMINISTRADOR'] as const) {
+      authRole.set(role);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
+    }
   });
 });
 

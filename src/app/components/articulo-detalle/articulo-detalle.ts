@@ -36,6 +36,11 @@ export class ArticuloDetalle implements OnInit {
     const usuarioId = this.auth.usuarioId();
     return usuarioId !== null && this.articulo()?.vendedor_id === usuarioId;
   });
+  
+  protected readonly puedeMarcarFavorito = computed(
+    () =>
+      this.auth.estaAutenticado() && this.auth.rol() === 'USUARIO' && !this.esPropio(),
+  );
 
   ngOnInit(): void {
     this.route.paramMap

@@ -127,7 +127,6 @@
                   </button>
                   @for (group of categoryGroups(); track group.label) {
                     <div class="filter-option-group" role="group" [attr.aria-label]="group.label">
-                      <span class="filter-group-label">{{ group.label }}</span>
                       @for (category of group.categories; track category) {
                         <button
                           class="filter-option"
@@ -376,19 +375,21 @@
                   }
                   <span class="condition-badge">{{ product.condition }}</span>
                 </a>
-                <button
-                  class="favorite-toggle"
-                  type="button"
-                  [attr.aria-label]="
-                    isFavorite(product.id)
-                      ? 'Quitar ' + product.name + ' de favoritos'
-                      : 'Guardar ' + product.name + ' en favoritos'
-                  "
-                  [attr.aria-pressed]="isFavorite(product.id)"
-                  (click)="toggleFavorite(product.id)"
-                >
-                  <span aria-hidden="true">{{ isFavorite(product.id) ? '♥' : '♡' }}</span>
-                </button>
+                @if (canFavorite()) {
+                  <button
+                    class="favorite-toggle"
+                    type="button"
+                    [attr.aria-label]="
+                      isFavorite(product.id)
+                        ? 'Quitar ' + product.name + ' de favoritos'
+                        : 'Guardar ' + product.name + ' en favoritos'
+                    "
+                    [attr.aria-pressed]="isFavorite(product.id)"
+                    (click)="toggleFavorite(product.id)"
+                  >
+                    <span aria-hidden="true">{{ isFavorite(product.id) ? '♥' : '♡' }}</span>
+                  </button>
+                }
               </div>
 
               <a
