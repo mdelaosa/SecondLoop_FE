@@ -102,6 +102,43 @@ describe('ModeracionReportes', () => {
     expect(buttons).toHaveLength(2);
     expect([...buttons].every((button) => !button.disabled)).toBe(true);
     expect(element.querySelector('.article-full-link')).toBeNull();
+    expect(element.querySelector('.filter-button')).toBeNull();
+    expect(element.querySelector('.queue-header')?.textContent).toContain('1 pendientes');
+  });
+
+  it('muestra el nombre del responsable y su rol cuando no hay nombre', async () => {
+    reportesApi.getModerationHistory.mockResolvedValue([
+      {
+        id: 1,
+        accion: 'CIERRE_SIN_INFRACCION',
+        creado_en: '2026-12-04T10:00:00.000Z',
+        reporte_id: userReport.id,
+        moderador_id: 2,
+        responsable_nombre: 'Ana García',
+        responsable_rol: 'MODERADOR',
+      },
+      {
+        id: 2,
+        accion: 'BLOQUEAR_USUARIO',
+        creado_en: '2026-12-04T11:00:00.000Z',
+        reporte_id: userReport.id,
+        moderador_id: 7,
+        responsable_nombre: null,
+        responsable_rol: 'ADMINISTRADOR',
+      },
+    ]);
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ModeracionReportes);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const labels = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.activity-moderator'),
+        (element) => element.textContent?.trim(),
+      );
+      expect(labels).toEqual(['Administrador #7', 'Ana García']);
+    });
   });
 
   it('muestra la resolución como toast y lo oculta tras tres segundos', async () => {

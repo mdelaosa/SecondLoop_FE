@@ -29,6 +29,8 @@ const resolution: ModeracionApi = {
   creado_en: '2026-12-04T10:00:00.000Z',
   reporte_id: reviewedReport.id,
   moderador_id: 2,
+  responsable_nombre: 'Ana García',
+  responsable_rol: 'MODERADOR',
 };
 
 const earlierResolution: ModeracionApi = {
@@ -37,6 +39,8 @@ const earlierResolution: ModeracionApi = {
   accion: 'CIERRE_SIN_INFRACCION',
   creado_en: '2026-12-04T09:00:00.000Z',
   moderador_id: 7,
+  responsable_nombre: null,
+  responsable_rol: 'ADMINISTRADOR',
 };
 
 const reopening: ModeracionApi = {
@@ -90,7 +94,8 @@ describe('ModeracionHistorial', () => {
     pastActionButton?.click();
     fixture.detectChanges();
 
-    expect(element.textContent).toContain('Responsable #7');
+    expect(element.textContent).toContain('Ana García');
+    expect(element.textContent).toContain('Administrador #7');
     const undoButton = element.querySelector<HTMLButtonElement>('[role="menuitem"]');
     expect(undoButton).toBeDefined();
     undoButton?.click();
@@ -111,5 +116,20 @@ describe('ModeracionHistorial', () => {
     expect(element.querySelectorAll('tbody tr')).toHaveLength(3);
     const optionButtons = element.querySelectorAll<HTMLButtonElement>('.history-more-button');
     expect([...optionButtons].every((button) => button.disabled)).toBe(true);
+  });
+
+  it('identifica al responsable cuando el servidor todavía no envía nombre ni rol', async () => {
+    reportesApi.getAllReports.mockReset().mockResolvedValue([reviewedReport]);
+    reportesApi.getModerationHistory.mockReset().mockResolvedValue([
+      { ...resolution, responsable_nombre: undefined, responsable_rol: undefined },
+    ]);
+    fixture.destroy();
+    fixture = TestBed.createComponent(ModeracionHistorial);
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Responsable #2');
+    });
   });
 });
