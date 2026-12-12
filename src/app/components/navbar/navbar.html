@@ -25,7 +25,7 @@
             @if (userRole() === 'USUARIO') {
                 <a class="btn-text" routerLink="/mensajes" (click)="closeMenu()">Mensajes</a>
                 <a class="btn-text" routerLink="/perfil" (click)="closeMenu()">Perfil</a>
-                <a class="btn-primary" routerLink="/articulos/nuevo" (click)="closeMenu()">+ Vender</a>
+                <button class="btn-primary" type="button" (click)="vender()">+ Vender</button>
             }
             @if (userRole() === 'MODERADOR') {
                 <a class="btn-text" routerLink="/moderacion" (click)="closeMenu()">Moderación</a>

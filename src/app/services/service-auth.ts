@@ -17,8 +17,12 @@ export interface PerfilUsuarioSesion {
 export class ServiceAuth {
     private httpClient = inject(HttpClient)
 
-    registrarUsuario(user: IUser) {
-        return firstValueFrom(this.httpClient.post<IUser>(`${API_BASE_URL}/auth/registro`, user))
+    /**
+     * POST /api/auth/registro en multipart: los datos del usuario y la foto en el campo
+     * `imagenes`. No se fija Content-Type: el navegador pone el boundary del FormData.
+     */
+    registrarUsuario(datos: FormData) {
+        return firstValueFrom(this.httpClient.post<IUser>(`${API_BASE_URL}/auth/registro`, datos))
     }
 
     loginUsuario(email: string, password: string): Promise<{ token: string }> {

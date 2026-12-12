@@ -85,8 +85,10 @@ button {
   border-radius: var(--sl-pill);
   background: var(--sl-verde);
   color: var(--sl-crema);
+  font-family: inherit;
   font-size: 14px;
   line-height: 19.5px;
+  cursor: pointer;
 }
 
 // Hero

@@ -1,11 +1,15 @@
 import { Routes } from '@angular/router';
 import { Home } from './components/home/home';
 import { authGuard } from './guards/auth.guard';
+import { abrirFormularioArticulo } from './guards/abrir-formulario-articulo.guard';
 import { moderatorGuard } from './guards/moderator.guard';
 import { administratorGuard } from './guards/administrator.guard';
+import { perfilPropioGuard } from './guards/perfil-propio.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
+  // No es una página: abre el modal "Vende una prenda" y redirige al perfil (enlaces antiguos).
+  { path: 'articulos/nuevo', canActivate: [authGuard, abrirFormularioArticulo], children: [] },
   {
     path: 'articulos',
     loadComponent: () => import('./components/explore/explore').then((module) => module.Explore),
@@ -33,6 +37,7 @@ export const routes: Routes = [
   {
     path: 'usuarios/:id',
     loadComponent: () => import('./components/perfil/perfil').then((module) => module.Perfil),
+    canActivate: [perfilPropioGuard],
     data: { propio: false },
   },
   {

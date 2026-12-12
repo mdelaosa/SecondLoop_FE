@@ -78,3 +78,12 @@
     }
   </div>
 }
+
+<!-- Fuera de .acciones: ese contenedor cancela los clics y rompería el formulario. -->
+@if (enEdicion(); as articulo) {
+  <app-articulo-form
+    [articulo]="articulo"
+    (cerrar)="enEdicion.set(null)"
+    (guardado)="edicionGuardada($event)"
+  />
+}

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Component } from '@angular/core';
 import { Navbar } from './navbar';
+import { ArticuloFormModalService } from '../../services/articulo-form-modal.service';
 
 @Component({ template: '' })
 class TestRoute {}
@@ -68,7 +69,13 @@ describe('Navbar', () => {
     expect(userLinks).toContain('/articulos');
     expect(userLinks).toContain('/mensajes');
     expect(userLinks).toContain('/perfil');
-    expect(userLinks).toContain('/articulos/nuevo');
+    // "+ Vender" ya no es un enlace: abre el modal de nuevo artículo.
+    const vender = Array.from(
+      (userFixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((button) => button.textContent?.includes('Vender'));
+    expect(vender).toBeDefined();
+    vender!.click();
+    expect(TestBed.inject(ArticuloFormModalService).abierto()).toBe(true);
     userFixture.destroy();
 
     for (const role of ['MODERADOR', 'ADMINISTRADOR'] as const) {
@@ -81,7 +88,7 @@ describe('Navbar', () => {
       expect(links).toContain('/articulos');
       expect(links).not.toContain('/mensajes');
       expect(links).not.toContain('/perfil');
-      expect(links).not.toContain('/articulos/nuevo');
+      expect(roleFixture.nativeElement.textContent).not.toContain('Vender');
       expect(links.includes('/moderacion')).toBe(role === 'MODERADOR');
       expect(links.includes('/administracion')).toBe(role === 'ADMINISTRADOR');
       roleFixture.destroy();
