@@ -1,10 +1,12 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Conversacion as ConversacionDelHilo } from '../../models/conversacion';
+import { ETIQUETA_CONSERVACION } from '../../models/enums';
 import { Mensaje } from '../../models/mensaje';
+import { TipoReporte } from '../../models/moderacion';
 import { Valoracion } from '../../models/valoracion';
 import { ArticuloService } from '../../services/articulo.service';
 import { AuthService } from '../../services/auth.service';
@@ -14,12 +16,27 @@ import { UsuariosApiService } from '../../services/usuarios-api.service';
 import { ValoracionesService } from '../../services/valoraciones.service';
 import { urlImagen } from '../../utils/imagen';
 import { formatearNota, mediaValoraciones } from '../../utils/valoraciones';
+import {
+  ArticuloReporteTarget,
+  ReportDialog,
+  UsuarioReporteTarget,
+} from '../report-dialog/report-dialog';
+
+const formatoPrecio = new Intl.NumberFormat('es-ES', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 
 /** Prenda de la que trata el hilo, tal y como la pinta la cabecera. */
 interface ArticuloDelHilo {
   id: number;
   titulo: string;
   foto: string | null;
+  /** null hasta que llega el detalle: sin precio ni conservación no se puede reportar. */
+  precio: string | null;
+  conservacion: string | null;
 }
 
 /** La otra persona del hilo, tal y como la presenta el bloque del inicio. */
@@ -30,12 +47,17 @@ interface Interlocutor {
 }
 
 @Component({
-  imports: [RouterLink],
+  host: {
+    '(document:click)': 'clicFuera($event)',
+    '(document:keydown.escape)': 'cerrarMenu()',
+  },
+  imports: [RouterLink, ReportDialog],
   selector: 'app-conversacion',
   styleUrl: './conversacion.scss',
   templateUrl: './conversacion.html',
 })
 export class Conversacion {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly conversacionesService = inject(ConversacionesService);
   private readonly articulosApi = inject(ArticuloService);
   private readonly usuariosApi = inject(UsuariosApiService);
@@ -71,6 +93,58 @@ export class Conversacion {
   readonly enviando = signal(false);
   readonly error = signal<string | null>(null);
   readonly errorEnvio = signal<string | null>(null);
+  readonly menuAbierto = signal(false);
+  readonly dialogoReporte = signal(false);
+  readonly tipoReporte = signal<TipoReporte>('usuario');
+  readonly reportSuccess = signal(false);
+  readonly reportSuccessMessage = signal('');
+
+  /** El hilo es de una prenda mía: ni se reporta la prenda ni a mí mismo. */
+  readonly articuloPropio = computed(() => {
+    const yo = this.usuarioId();
+    const conversacion = this.conversacionEnBandeja();
+    return yo !== null && conversacion !== null && conversacion.vendedor_id === yo;
+  });
+
+  /** Sin la conversación resuelta no hay a quién ni qué reportar, y en mi prenda tampoco. */
+  readonly mostrarMenu = computed(
+    () => this.conversacionEnBandeja() !== null && !this.articuloPropio(),
+  );
+
+  /** Targets del diálogo de reporte, tal y como los espera `ReportDialog`. */
+  readonly reporteUsuario = computed<UsuarioReporteTarget | null>(() => {
+    const persona = this.interlocutor();
+
+    if (!persona) {
+      return null;
+    }
+
+    const valoraciones = this.valoraciones() ?? [];
+
+    return {
+      id: persona.id,
+      username: persona.username,
+      foto: persona.foto,
+      valoracion: mediaValoraciones(valoraciones),
+      numValoraciones: valoraciones.length,
+    };
+  });
+
+  readonly reporteArticulo = computed<ArticuloReporteTarget | null>(() => {
+    const articulo = this.articulo();
+
+    if (!articulo || articulo.precio === null || articulo.conservacion === null) {
+      return null;
+    }
+
+    return {
+      id: articulo.id,
+      titulo: articulo.titulo,
+      imagen: articulo.foto,
+      precio: articulo.precio,
+      conservacion: articulo.conservacion,
+    };
+  });
 
   /** Nota media del interlocutor, con el mismo formato que el perfil y el detalle. */
   readonly nota = computed(() => {
@@ -80,6 +154,7 @@ export class Conversacion {
 
   /** La conversación se busca una sola vez: la usan la cabecera del artículo y el interlocutor. */
   private conversacionPedida: Promise<ConversacionDelHilo | null> | null = null;
+  private readonly conversacionEnBandeja = signal<ConversacionDelHilo | null>(null);
 
   constructor() {
     this.socketService.unirse(this.conversacionId);
@@ -105,10 +180,12 @@ export class Conversacion {
   private conversacionGuardada(): Promise<ConversacionDelHilo | null> {
     this.conversacionPedida ??= this.conversacionesService
       .obtenerConversaciones()
-      .then(
-        (conversaciones) =>
-          conversaciones.find((guardada) => guardada.id === this.conversacionId) ?? null,
-      )
+      .then((conversaciones) => {
+        const encontrada =
+          conversaciones.find((guardada) => guardada.id === this.conversacionId) ?? null;
+        this.conversacionEnBandeja.set(encontrada);
+        return encontrada;
+      })
       .catch(() => null);
 
     return this.conversacionPedida;
@@ -129,16 +206,18 @@ export class Conversacion {
       id: conversacion.articulo_id,
       titulo: conversacion.articulo_titulo ?? `Prenda #${conversacion.articulo_id}`,
       foto: null,
+      precio: null,
+      conservacion: null,
     });
 
     try {
-      const detalle = await firstValueFrom(
-        this.articulosApi.getById(conversacion.articulo_id),
-      );
+      const detalle = await firstValueFrom(this.articulosApi.getById(conversacion.articulo_id));
       this.articulo.set({
         id: detalle.id,
         titulo: detalle.titulo,
         foto: urlImagen(detalle.fotos[0]?.imagen),
+        precio: formatoPrecio.format(Number(detalle.precio)),
+        conservacion: ETIQUETA_CONSERVACION[detalle.estado_conservacion],
       });
     } catch {
       // La cabecera es contexto del hilo: si falla, la conversación sigue funcionando.
@@ -194,6 +273,44 @@ export class Conversacion {
 
   marcarFotoInterlocutorRota(): void {
     this.fotoInterlocutorRota.set(true);
+  }
+
+  alternarMenu(): void {
+    this.menuAbierto.update((abierto) => !abierto);
+  }
+
+  cerrarMenu(): void {
+    this.menuAbierto.set(false);
+  }
+
+  /** Un clic fuera del menú lo cierra, como cualquier desplegable. */
+  clicFuera(evento: MouseEvent): void {
+    if (this.menuAbierto() && !this.host.nativeElement.contains(evento.target as Node)) {
+      this.menuAbierto.set(false);
+    }
+  }
+
+  /** Abre el diálogo de reporte ya apuntando a la prenda o a la persona. */
+  abrirReporte(tipo: TipoReporte): void {
+    this.cerrarMenu();
+    this.reportSuccess.set(false);
+    this.tipoReporte.set(tipo);
+    this.dialogoReporte.set(true);
+  }
+
+  cerrarReporte(): void {
+    this.dialogoReporte.set(false);
+  }
+
+  /** Mismo cierre y misma confirmación que el detalle del artículo y el perfil. */
+  onReportSubmitted(tipo: TipoReporte): void {
+    this.dialogoReporte.set(false);
+    this.reportSuccessMessage.set(
+      tipo === 'articulo'
+        ? 'Tu reporte del artículo se ha enviado correctamente.'
+        : 'Tu reporte del usuario se ha enviado correctamente.',
+    );
+    this.reportSuccess.set(true);
   }
 
   async cargarMensajes(): Promise<void> {
