@@ -9,6 +9,7 @@ import {
   TipoReporte,
 } from '../../models/moderacion';
 import { ReportesApiService } from '../../services/reportes-api.service';
+import { urlImagen } from '../../utils/imagen';
 
 export interface ArticuloReporteTarget {
   id: number;
@@ -42,6 +43,9 @@ export class ReportDialog {
   protected readonly activeType = signal<TipoReporte>('articulo');
   protected readonly sending = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly fotoArticuloRota = signal(false);
+  protected readonly fotoUsuarioRota = signal(false);
+  protected readonly urlImagen = urlImagen;
   protected readonly motivos = () =>
     this.activeType() === 'usuario' ? MOTIVOS_REPORTE_USUARIO : MOTIVOS_REPORTE_ARTICULO;
 
@@ -56,7 +60,13 @@ export class ReportDialog {
   });
 
   constructor() {
-    effect(() => this.activeType.set(this.tipoInicial()));
+    effect(() => {
+      this.activeType.set(this.tipoInicial());
+      this.articulo();
+      this.usuario();
+      this.fotoArticuloRota.set(false);
+      this.fotoUsuarioRota.set(false);
+    });
   }
 
   protected selectType(type: TipoReporte): void {

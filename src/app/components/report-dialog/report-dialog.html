@@ -47,8 +47,13 @@
 
     <div class="report-target">
       @if (activeType() === 'articulo' && articulo(); as target) {
-        @if (target.imagen) {
-          <img class="article-avatar" [src]="target.imagen" [alt]="target.titulo" />
+        @if (target.imagen && !fotoArticuloRota()) {
+          <img
+            class="article-avatar"
+            [src]="urlImagen(target.imagen)"
+            [alt]="target.titulo"
+            (error)="fotoArticuloRota.set(true)"
+          />
         } @else {
           <span class="article-avatar article-avatar--empty" aria-hidden="true"></span>
         }
@@ -58,8 +63,13 @@
           <small>{{ target.precio }} · {{ target.conservacion }}</small>
         </div>
       } @else {
-        @if (usuario().foto) {
-          <img class="user-avatar" [src]="usuario().foto!" [alt]="usuario().username" />
+        @if (usuario().foto && !fotoUsuarioRota()) {
+          <img
+            class="user-avatar"
+            [src]="urlImagen(usuario().foto)"
+            [alt]="usuario().username"
+            (error)="fotoUsuarioRota.set(true)"
+          />
         } @else {
           <span class="user-avatar user-avatar--initials" aria-hidden="true">{{ userInitials() }}</span>
         }
