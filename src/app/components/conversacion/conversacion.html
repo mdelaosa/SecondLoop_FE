@@ -35,7 +35,9 @@
             (error)="marcarFotoInterlocutorRota()"
           />
         } @else {
-          <span class="interlocutor-avatar interlocutor-avatar-vacia" aria-hidden="true"></span>
+          <span class="interlocutor-avatar interlocutor-avatar-inicial" aria-hidden="true">
+            {{ inicial() }}
+          </span>
         }
         <span class="interlocutor-nombre">{{ persona.username }}</span>
         @if (valoraciones(); as lista) {

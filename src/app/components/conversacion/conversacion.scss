@@ -161,8 +161,15 @@
   object-fit: cover;
 }
 
-.interlocutor-avatar-vacia {
+.interlocutor-avatar-inicial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #f3f4f1;
+  color: #00675b;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .interlocutor-nombre {
@@ -376,6 +383,10 @@
   .interlocutor-avatar {
     width: 72px;
     height: 72px;
+  }
+
+  .interlocutor-avatar-inicial {
+    font-size: 28px;
   }
 
   .interlocutor-nombre {

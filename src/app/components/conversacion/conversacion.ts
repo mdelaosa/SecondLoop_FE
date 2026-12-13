@@ -57,6 +57,12 @@ export class Conversacion {
   readonly mensajes = signal<Mensaje[]>([]);
   readonly articulo = signal<ArticuloDelHilo | null>(null);
   readonly interlocutor = signal<Interlocutor | null>(null);
+
+  /** Inicial del nombre, para cuando el interlocutor no tiene foto. */
+  readonly inicial = computed(() => {
+    const nombre = this.interlocutor()?.username?.trim() ?? '';
+    return nombre ? nombre[0].toUpperCase() : '';
+  });
   /** null mientras se piden: así no parpadea "Sin valoraciones" y luego la media. */
   readonly valoraciones = signal<Valoracion[] | null>(null);
   readonly fotoArticuloRota = signal(false);
