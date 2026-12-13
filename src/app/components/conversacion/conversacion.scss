@@ -15,6 +15,13 @@
   margin-bottom: 24px;
 }
 
+.conversacion-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .conversacion-volver {
   display: inline-flex;
   align-items: center;
@@ -46,6 +53,94 @@
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.1;
+}
+
+.conversacion-acciones {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.conversacion-menu-boton {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(0, 103, 91, 0.35);
+  border-radius: 50%;
+  background: transparent;
+  color: #00675b;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.conversacion-menu-boton:hover {
+  background: rgba(0, 103, 91, 0.08);
+}
+
+.conversacion-menu-boton:focus-visible {
+  outline: 3px solid rgba(0, 103, 91, 0.35);
+  outline-offset: 3px;
+}
+
+.conversacion-menu-icono {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.conversacion-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 208px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid rgba(73, 73, 73, 0.12);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(0, 70, 62, 0.16);
+}
+
+.conversacion-menu-opcion {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #2d3748;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.conversacion-menu-opcion:hover:enabled {
+  background: rgba(0, 103, 91, 0.08);
+  color: #00675b;
+}
+
+.conversacion-menu-opcion:focus-visible {
+  outline: 3px solid rgba(0, 103, 91, 0.35);
+  outline-offset: 1px;
+}
+
+.conversacion-menu-opcion:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.conversacion-aviso {
+  margin: 0 0 16px;
+  color: #00675b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
 }
 
 .conversacion-articulo-sticky {

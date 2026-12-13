@@ -1,8 +1,68 @@
 <main class="conversacion-page">
   <header class="conversacion-header">
-    <a class="conversacion-volver" routerLink="/mensajes">Volver a mensajes</a>
+    <div class="conversacion-barra">
+      <a class="conversacion-volver" routerLink="/mensajes">Volver a mensajes</a>
+
+      @if (mostrarMenu()) {
+        <div class="conversacion-acciones">
+          <button
+            class="conversacion-menu-boton"
+            type="button"
+            aria-haspopup="menu"
+            aria-controls="conversacion-menu"
+            [attr.aria-expanded]="menuAbierto()"
+            aria-label="Más acciones"
+            (click)="alternarMenu()"
+          >
+            <svg
+              class="conversacion-menu-icono"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <circle cx="12" cy="5" r="1.7" />
+              <circle cx="12" cy="12" r="1.7" />
+              <circle cx="12" cy="19" r="1.7" />
+            </svg>
+          </button>
+
+          @if (menuAbierto()) {
+            <div
+              id="conversacion-menu"
+              class="conversacion-menu"
+              role="menu"
+              aria-label="Más acciones"
+            >
+              <button
+                class="conversacion-menu-opcion"
+                type="button"
+                role="menuitem"
+                [disabled]="!reporteUsuario()"
+                (click)="abrirReporte('usuario')"
+              >
+                Reportar usuario
+              </button>
+              <button
+                class="conversacion-menu-opcion"
+                type="button"
+                role="menuitem"
+                [disabled]="!reporteArticulo()"
+                (click)="abrirReporte('articulo')"
+              >
+                Reportar producto
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
     <h1 class="conversacion-title">Conversación</h1>
   </header>
+
+  @if (reportSuccess()) {
+    <p class="conversacion-aviso" role="status">{{ reportSuccessMessage() }}</p>
+  }
 
   @if (articulo(); as articulo) {
     <div class="conversacion-articulo-sticky">
@@ -96,5 +156,17 @@
     }
     <button class="mensaje-enviar" type="submit" [disabled]="enviando()">Enviar</button>
   </form>
+  }
+
+  @if (reporteUsuario(); as persona) {
+    @if (dialogoReporte()) {
+      <app-report-dialog
+        [articulo]="reporteArticulo()"
+        [usuario]="persona"
+        [tipoInicial]="tipoReporte()"
+        (close)="cerrarReporte()"
+        (submitted)="onReportSubmitted($event)"
+      />
+    }
   }
 </main>
