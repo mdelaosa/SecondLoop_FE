@@ -62,12 +62,39 @@
     />
   } @else {
     <!-- Contactar y reportar exigen sesión: cuando esté la auth en develop, si no hay sesión → /login. -->
-    <div class="acciones">
+    <div class="acciones" [class.acciones--doble]="mostrarComprar()">
       <button type="button" class="boton boton--primario" [disabled]="a.estado !== 'PUBLICADO'">
         <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
         Preguntar al vendedor
       </button>
+      @if (mostrarComprar()) {
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="a.estado !== 'PUBLICADO' || comprando()"
+          (click)="abrirCompra()"
+        >
+          {{ comprando() ? 'Comprando…' : 'Comprar ahora' }}
+        </button>
+      }
     </div>
+
+    @if (compraRealizada()) {
+      <p class="compra-ok" role="status">¡Compra realizada! Hemos avisado al vendedor.</p>
+    }
+    @if (errorCompra(); as error) {
+      <p class="compra-error" role="alert">{{ error }}</p>
+    }
+
+    @if (confirmandoCompra()) {
+      <app-modal-confirmacion
+        titulo="¿Confirmar compra?"
+        [mensaje]="'Vas a comprar «' + a.titulo + '» por ' + precio() + '. Avisaremos al vendedor.'"
+        textoConfirmar="Confirmar compra"
+        (confirmar)="confirmarCompra()"
+        (cancelar)="cancelarCompra()"
+      />
+    }
 
     <button
       type="button"

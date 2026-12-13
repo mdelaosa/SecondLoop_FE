@@ -39,6 +39,15 @@ export class ArticulosService {
   }
 
   /**
+   * POST /api/articulos/:id/comprar → 200 con el artículo ya VENDIDO.
+   * El back avisa al vendedor con una notificación. Errores con { message }:
+   * 403 (es tuyo o no eres USUARIO), 404, 409 (ya no está publicado).
+   */
+  comprar(id: number): Observable<Articulo> {
+    return this.http.post<Articulo>(`${this.baseUrl}/${id}/comprar`, {});
+  }
+
+  /**
    * POST /api/articulos (multipart/form-data, el back usa Multer).
    * No se fija Content-Type: el navegador pone el boundary del FormData.
    */

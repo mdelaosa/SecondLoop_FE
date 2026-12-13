@@ -60,12 +60,16 @@ export class Notificaciones implements OnInit {
   /**
    * Ruta a la que lleva la notificación, según de qué avise.
    *
-   * Hoy el único aviso que se genera es un mensaje, así que lleva a su hilo. Cuando haya otros
-   * tipos, se agregan acá.
+   * Un mensaje lleva a su hilo y una venta al artículo vendido. Cuando haya otros tipos,
+   * se agregan acá.
    */
   destino(notificacion: Notificacion): string | null {
     if (notificacion.tipo === 'MENSAJE' && notificacion.referencia_id != null) {
       return `/mensajes/${notificacion.referencia_id}`;
+    }
+
+    if (notificacion.tipo === 'VENTA' && notificacion.referencia_id != null) {
+      return `/articulo/${notificacion.referencia_id}`;
     }
 
     return null;
