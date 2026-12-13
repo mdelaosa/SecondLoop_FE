@@ -61,8 +61,8 @@
       (articuloEliminado)="articuloEliminado.emit($event)"
     />
   } @else {
-    @if (mostrarContacto()) {
-      <div class="acciones">
+    @if (mostrarAccionesComprador()) {
+      <div class="acciones acciones--doble">
         <button
           type="button"
           class="boton boton--primario"
@@ -72,10 +72,36 @@
           <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
           {{ abriendoConversacion() ? 'Abriendo conversación…' : 'Preguntar al vendedor' }}
         </button>
-        @if (errorContacto(); as error) {
-          <p class="contacto-error" role="alert">{{ error }}</p>
-        }
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="a.estado !== 'PUBLICADO' || comprando()"
+          (click)="abrirCompra()"
+        >
+          {{ comprando() ? 'Comprando…' : 'Comprar ahora' }}
+        </button>
       </div>
+    }
+
+    @if (errorContacto(); as error) {
+      <p class="contacto-error" role="alert">{{ error }}</p>
+    }
+
+    @if (compraRealizada()) {
+      <p class="compra-ok" role="status">¡Compra realizada! Hemos avisado al vendedor.</p>
+    }
+    @if (errorCompra(); as error) {
+      <p class="compra-error" role="alert">{{ error }}</p>
+    }
+
+    @if (confirmandoCompra()) {
+      <app-modal-confirmacion
+        titulo="¿Confirmar compra?"
+        [mensaje]="'Vas a comprar «' + a.titulo + '» por ' + precio() + '. Avisaremos al vendedor.'"
+        textoConfirmar="Confirmar compra"
+        (confirmar)="confirmarCompra()"
+        (cancelar)="cancelarCompra()"
+      />
     }
 
     <button

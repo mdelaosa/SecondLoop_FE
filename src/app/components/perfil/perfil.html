@@ -76,8 +76,12 @@
               {{ articulos().length }} {{ articulos().length === 1 ? 'prenda' : 'prendas' }}
               {{ esPropio ? '' : articulos().length === 1 ? 'disponible' : 'disponibles' }}
             </h2>
-          } @else {
+          } @else if (pestana() === 'valoraciones') {
             <h2 class="titulo">Valoraciones de {{ nombreCorto() }}</h2>
+          } @else if (pestana() === 'favoritos') {
+            <h2 class="titulo">Favoritos de {{ nombreCorto() }}</h2>
+          } @else if (esPropio) {
+            <h2 class="titulo">Tus compras</h2>
           }
         </div>
 
@@ -102,9 +106,28 @@
           >
             Valoraciones ({{ numValoraciones() }})
           </button>
-          <!-- Pestaña Favoritos: pendiente
-          <button type="button" role="tab" class="tab">Favoritos</button>
-          -->
+          @if (esPropio) {
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              [class.tab--activa]="pestana() === 'favoritos'"
+              [attr.aria-selected]="pestana() === 'favoritos'"
+              (click)="pestana.set('favoritos')"
+            >
+              Favoritos ({{ favoritos().length }})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              [class.tab--activa]="pestana() === 'comprados'"
+              [attr.aria-selected]="pestana() === 'comprados'"
+              (click)="pestana.set('comprados')"
+            >
+              Comprados @if (!errorCargaComprados()) { ({{ comprados().length }}) }
+            </button>
+          }
         </nav>
       </div>
 
@@ -153,7 +176,7 @@
             <p class="vacio">Todavía no hay prendas en este armario.</p>
           }
         </div>
-      } @else {
+      } @else if (pestana() === 'valoraciones') {
         <!-- Valoraciones (Figma 23:744) -->
         <div class="reviews">
           <aside class="resumen">
@@ -201,6 +224,57 @@
               <p class="vacio">Aún no hay valoraciones.</p>
             }
           </div>
+        </div>
+      } @else if (esPropio) {
+        @if (pestana() === 'favoritos' && errorCargaFavoritos()) {
+          <p class="favoritos-error" role="alert">{{ errorCargaFavoritos() }}</p>
+        }
+        @if (pestana() === 'favoritos' && errorAccionFavorito()) {
+          <p class="favoritos-error" role="alert">{{ errorAccionFavorito() }}</p>
+        }
+        @if (pestana() === 'comprados' && errorCargaComprados()) {
+          <p class="favoritos-error" role="alert">{{ errorCargaComprados() }}</p>
+        }
+        <div class="grid">
+          @for (a of pestana() === 'favoritos' ? favoritos() : comprados(); track a.id) {
+            <div class="tarjeta">
+              <a class="card" [routerLink]="['/articulo', a.id]">
+                <div class="card__foto">
+                  @if (fotoPrincipal(a); as foto) {
+                    <img [src]="foto" [alt]="a.titulo" />
+                  } @else {
+                    <span class="card__sin-foto">Sin fotos</span>
+                  }
+                </div>
+                <div class="card__info">
+                  @if (a.marca) {
+                    <p class="card__marca">{{ a.marca }}</p>
+                  }
+                  <p class="card__titulo">{{ a.titulo }}</p>
+                  <p class="card__meta">{{ etiquetaTalla[a.talla] }} · {{ etiquetaGenero[a.genero] }}</p>
+                  <p class="card__precio">{{ precio(a.precio) }}</p>
+                </div>
+              </a>
+              @if (pestana() === 'favoritos') {
+                <button
+                  type="button"
+                  class="tarjeta__favorito"
+                  [disabled]="favoritosPendientes().has(a.id)"
+                  [attr.aria-label]="'Quitar ' + a.titulo + ' de favoritos'"
+                  aria-pressed="true"
+                  (click)="quitarFavorito(a.id)"
+                >
+                  <span aria-hidden="true">♥</span>
+                </button>
+              }
+            </div>
+          } @empty {
+            @if (pestana() === 'favoritos' && !errorCargaFavoritos()) {
+              <p class="vacio">Todavía no tienes artículos guardados en favoritos.</p>
+            } @else if (pestana() === 'comprados' && !errorCargaComprados()) {
+              <p class="vacio">Todavía no has comprado ningún artículo.</p>
+            }
+          }
         </div>
       }
     </section>

@@ -1,8 +1,9 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
-import { Articulo } from '../../models/articulo';
+import { catchError, finalize, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { Articulo, ArticuloComprado, ArticuloFavorito } from '../../models/articulo';
+import { ArticuloService } from '../../services/articulo.service';
 import { ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
 import { TipoReporte } from '../../models/moderacion';
 import { AccionesArticulo } from '../../shared/acciones-articulo/acciones-articulo';
@@ -16,12 +17,16 @@ import { ArticuloFormModalService } from '../../services/articulo-form-modal.ser
 import { AuthSessionService } from '../../services/auth-session.service';
 import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
-type Pestana = 'armario' | 'valoraciones';
+type Pestana = 'armario' | 'valoraciones' | 'favoritos' | 'comprados';
 
 interface DatosPerfil {
   usuario: Usuario;
   articulos: ArticuloPerfil[];
   valoraciones: Valoracion[];
+  favoritos: ArticuloFavorito[];
+  errorFavoritos: string | null;
+  comprados: ArticuloComprado[];
+  errorComprados: string | null;
 }
 
 const formatoPrecio = new Intl.NumberFormat('es-ES', {
@@ -38,8 +43,10 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
   styleUrl: './perfil.scss',
 })
 export class Perfil {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly perfilService = inject(PerfilService);
+  private readonly articuloService = inject(ArticuloService);
   private readonly valoracionesService = inject(ValoracionesService);
   private readonly sesion = inject(AuthSessionService);
   protected readonly formularioArticulo = inject(ArticuloFormModalService);
@@ -57,7 +64,7 @@ export class Perfil {
   private readonly datos = toSignal<DatosPerfil | null>(
     this.esPropio
       ? this.perfilService.getPerfilPropio().pipe(
-          switchMap((usuario) => this.cargar(usuario, this.perfilService.getMisArticulos())),
+          switchMap((usuario) => this.cargar(usuario, this.perfilService.getMisArticulos(), true)),
           catchError(() => of(null)),
         )
       : this.route.paramMap.pipe(
@@ -65,7 +72,7 @@ export class Perfil {
           switchMap((id) =>
             this.perfilService.getUsuario(id).pipe(
               switchMap((usuario) =>
-                this.cargar(usuario, this.perfilService.getArticulosPublicados(id)),
+                this.cargar(usuario, this.perfilService.getArticulosPublicados(id), false),
               ),
               catchError(() => of(null)),
             ),
@@ -81,6 +88,12 @@ export class Perfil {
   /** Copia editable: las acciones del propietario la actualizan sin recargar la lista. */
   readonly articulos = linkedSignal(() => this.datos()?.articulos ?? []);
   readonly valoraciones = computed(() => this.datos()?.valoraciones ?? []);
+  readonly favoritos = linkedSignal(() => this.datos()?.favoritos ?? []);
+  readonly errorCargaFavoritos = computed(() => this.datos()?.errorFavoritos ?? null);
+  readonly comprados = computed(() => this.datos()?.comprados ?? []);
+  readonly errorCargaComprados = computed(() => this.datos()?.errorComprados ?? null);
+  readonly errorAccionFavorito = signal<string | null>(null);
+  readonly favoritosPendientes = signal<Set<number>>(new Set());
 
   /** Solo existe en el perfil propio; nunca se pide en el público. */
   readonly usuarioPropio = computed(() =>
@@ -179,6 +192,32 @@ export class Perfil {
     this.articulos.update((lista) => lista.filter((a) => a.id !== id));
   }
 
+  quitarFavorito(id: number): void {
+    if (!this.esPropio || this.favoritosPendientes().has(id)) return;
+
+    this.errorAccionFavorito.set(null);
+    this.favoritosPendientes.update((ids) => new Set(ids).add(id));
+    this.articuloService
+      .toggleFavorito(id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() =>
+          this.favoritosPendientes.update((ids) => {
+            const next = new Set(ids);
+            next.delete(id);
+            return next;
+          }),
+        ),
+      )
+      .subscribe({
+        next: ({ isFavorite }) => {
+          if (!isFavorite) this.favoritos.update((lista) => lista.filter((a) => a.id !== id));
+        },
+        error: () =>
+          this.errorAccionFavorito.set('No se pudo quitar el artículo de favoritos. Inténtalo de nuevo.'),
+      });
+  }
+
   /**
    * Se mezcla con el usuario actual por si la respuesta del PUT no trae todos los
    * campos del perfil (p. ej. creado_en).
@@ -208,12 +247,48 @@ export class Perfil {
     this.reportSuccess.set(true);
   }
 
-  private cargar(usuario: Usuario, articulos$: Observable<ArticuloPerfil[]>) {
+  private cargar(
+    usuario: Usuario,
+    articulos$: Observable<ArticuloPerfil[]>,
+    incluirPrivados: boolean,
+  ) {
+    const favoritos$ = incluirPrivados
+      ? this.articuloService.getFavoritos().pipe(
+          map((favoritos) => ({ favoritos, errorFavoritos: null })),
+          catchError(() =>
+            of({
+              favoritos: [] as ArticuloFavorito[],
+              errorFavoritos: 'No se pudieron cargar tus favoritos.',
+            }),
+          ),
+        )
+      : of({ favoritos: [] as ArticuloFavorito[], errorFavoritos: null });
+
+    const comprados$ = incluirPrivados
+      ? this.articuloService.getComprados().pipe(
+          map((comprados) => ({ comprados, errorComprados: null })),
+          catchError(() =>
+            of({
+              comprados: [] as ArticuloComprado[],
+              errorComprados: 'No se pudieron cargar tus compras.',
+            }),
+          ),
+        )
+      : of({ comprados: [] as ArticuloComprado[], errorComprados: null });
+
     return forkJoin({
       articulos: articulos$,
       valoraciones: this.valoracionesService.getDeUsuario(usuario.id),
+      favoritos: favoritos$,
+      comprados: comprados$,
     }).pipe(
-      map(({ articulos, valoraciones }): DatosPerfil => ({ usuario, articulos, valoraciones })),
+      map(({ articulos, valoraciones, favoritos, comprados }): DatosPerfil => ({
+        usuario,
+        articulos,
+        valoraciones,
+        ...favoritos,
+        ...comprados,
+      })),
     );
   }
 }

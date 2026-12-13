@@ -10,6 +10,7 @@ const EVENTOS = {
   CONVERSACION_UNIRSE: 'conversacion:unirse',
   MENSAJE: 'mensaje:nuevo',
   NOTIFICACIONES_LEIDAS: 'notificaciones:leidas',
+  NOTIFICACION_NUEVA: 'notificacion:nueva',
 };
 
 // El socket se monta sobre el mismo servidor que la API, que cuelga de /api.
@@ -48,12 +49,13 @@ export class SocketService {
   }
 
   /**
-   * Avisa cuando el servidor dio por leídas las notificaciones de un hilo.
+   * Avisa cuando cambian las notificaciones en el servidor: se leyeron las de un hilo o
+   * llegó una nueva que no es un mensaje (p. ej. le han comprado un artículo).
    *
    * El contador de la campanita se arma con lo que el cliente ya tiene cargado, así que sin
-   * este aviso seguiría mostrando avisos que el servidor ya marcó al abrir la conversación.
+   * este aviso no reflejaría esos cambios hasta que el usuario abriera el panel.
    *
-   * @returns Flujo que emite una vez por cada vez que se leyeron notificaciones.
+   * @returns Flujo que emite una vez por cada cambio en las notificaciones.
    */
   escucharNotificacionesLeidas(): Observable<void> {
     this.conectar();
@@ -132,6 +134,7 @@ export class SocketService {
     socket.on('disconnect', () => this.conexionAbierta.set(false));
     socket.on(EVENTOS.MENSAJE, (mensaje: Mensaje) => this.mensajes.next(mensaje));
     socket.on(EVENTOS.NOTIFICACIONES_LEIDAS, () => this.notificaciones.next());
+    socket.on(EVENTOS.NOTIFICACION_NUEVA, () => this.notificaciones.next());
 
     this.socket = socket;
 

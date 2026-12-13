@@ -6,20 +6,19 @@
       <div class="galeria__imagen galeria__imagen--vacia">Sin fotos</div>
     }
 
-    <!-- Favoritos desactivados temporalmente; quitar este comentario para reactivarlos.
     @if (mostrarFavorito()) {
       <button
         type="button"
         class="galeria__favorito"
         [class.galeria__favorito--activo]="favorito()"
+        [disabled]="favoritoDeshabilitado()"
         [attr.aria-pressed]="favorito()"
         [attr.aria-label]="favorito() ? 'Quitar de favoritos' : 'Añadir a favoritos'"
         (click)="alternarFavorito()"
       >
-        <img src="assets/articulo-detalle/icon-heart.svg" alt="" width="20" height="20" />
+        <span aria-hidden="true">{{ favorito() ? '♥' : '♡' }}</span>
       </button>
     }
-    -->
 
     @if (imagenes().length > 0) {
       <span class="galeria__contador">{{ seleccionada() + 1 }} / {{ imagenes().length }}</span>

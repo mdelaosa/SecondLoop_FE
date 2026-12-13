@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../config';
 import { Rol } from '../models/rol';
+import { tokenVigente } from '../utils/token';
 
 const CLAVE_TOKEN = 'token';
 const CLAVE_TOKEN_ANTERIOR = 'secondloop_token';
@@ -102,6 +103,7 @@ export class AuthService {
   }
 
   estaAutenticado(): boolean {
-    return this.tokenActual() !== null;
+    const token = this.tokenActual();
+    return token !== null && tokenVigente(token);
   }
 }
