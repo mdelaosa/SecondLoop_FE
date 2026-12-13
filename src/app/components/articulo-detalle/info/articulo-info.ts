@@ -1,7 +1,8 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, finalize, of, switchMap } from 'rxjs';
 import { ALERTA_ESTADO } from '../../../models/acciones-articulo';
 import { Articulo } from '../../../models/articulo';
 import {
@@ -12,8 +13,10 @@ import {
 } from '../../../models/enums';
 import { AccionesArticulo } from '../../../shared/acciones-articulo/acciones-articulo';
 import { EstadoBadge } from '../../../shared/estado-badge/estado-badge';
-import { ValoracionesService } from '../../../services/valoraciones.service';
+import { ModalConfirmacion } from '../../../shared/modal-confirmacion/modal-confirmacion';
+import { ArticulosService } from '../../../services/articulos.service';
 import { AuthService } from '../../../services/auth.service';
+import { ValoracionesService } from '../../../services/valoraciones.service';
 import { ConversacionesService } from '../../../services/conversaciones.service';
 import { formatearNota, mediaValoraciones } from '../../../utils/valoraciones';
 import { TipoReporte } from '../../../models/moderacion';
@@ -31,16 +34,18 @@ const formatoPrecio = new Intl.NumberFormat('es-ES', {
 });
 
 @Component({
-  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog],
+  imports: [RouterLink, AccionesArticulo, EstadoBadge, ReportDialog, ModalConfirmacion],
   selector: 'app-articulo-info',
   styleUrl: './articulo-info.scss',
   templateUrl: './articulo-info.html',
 })
 export class ArticuloInfo {
   private readonly valoracionesService = inject(ValoracionesService);
+  private readonly articulosService = inject(ArticulosService);
   private readonly auth = inject(AuthService);
   private readonly conversaciones = inject(ConversacionesService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly articulo = input.required<Articulo>();
   /** El artículo es del usuario logueado: acciones de propietario en vez de contactar. */
@@ -50,13 +55,19 @@ export class ArticuloInfo {
   readonly articuloEliminado = output<number>();
 
   protected readonly reportDialogOpen = signal(false);
+  protected readonly confirmandoCompra = signal(false);
+  protected readonly comprando = signal(false);
+  protected readonly compraRealizada = signal(false);
+  protected readonly errorCompra = signal<string | null>(null);
+
+  /** Moderadores y administradores no compran; el visitante sin sesión sí ve el botón. */
+  protected readonly mostrarAccionesComprador = computed(
+    () => !this.auth.estaAutenticado() || this.auth.rol() === 'USUARIO',
+  );
   protected readonly reportSuccess = signal(false);
   protected readonly reportSuccessMessage = signal('');
   protected readonly abriendoConversacion = signal(false);
   protected readonly errorContacto = signal<string | null>(null);
-  protected readonly mostrarContacto = computed(
-    () => !this.auth.estaAutenticado() || this.auth.rol() === 'USUARIO',
-  );
 
   // Number(): el back puede mandar el DECIMAL como texto ("38.00").
   protected readonly precio = computed(() => formatoPrecio.format(Number(this.articulo().precio)));
@@ -123,6 +134,62 @@ export class ArticuloInfo {
       numValoraciones: this.numValoraciones(),
     };
   });
+
+  protected abrirCompra(): void {
+    if (this.articulo().estado !== 'PUBLICADO' || this.esPropio() || this.comprando()) {
+      return;
+    }
+    if (!this.auth.estaAutenticado()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
+    if (this.auth.rol() !== 'USUARIO') {
+      return;
+    }
+    this.errorCompra.set(null);
+    this.confirmandoCompra.set(true);
+  }
+
+  protected cancelarCompra(): void {
+    this.confirmandoCompra.set(false);
+  }
+
+  protected confirmarCompra(): void {
+    if (
+      !this.confirmandoCompra() ||
+      this.comprando() ||
+      this.esPropio() ||
+      this.articulo().estado !== 'PUBLICADO' ||
+      !this.auth.estaAutenticado() ||
+      this.auth.rol() !== 'USUARIO'
+    ) {
+      return;
+    }
+    this.confirmandoCompra.set(false);
+    this.comprando.set(true);
+    this.articulosService
+      .comprar(this.articulo().id)
+      .pipe(
+        finalize(() => this.comprando.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (articulo) => {
+          this.compraRealizada.set(true);
+          this.articuloActualizado.emit(articulo);
+        },
+        error: (error: unknown) => {
+          let mensaje: string | null = null;
+          if (error instanceof HttpErrorResponse) {
+            mensaje =
+              error.status === 0
+                ? 'No se ha podido conectar con el servidor.'
+                : (error.error?.message ?? null);
+          }
+          this.errorCompra.set(mensaje ?? 'No se ha podido completar la compra. Inténtalo de nuevo.');
+        },
+      });
+  }
 
   protected async preguntarAlVendedor(): Promise<void> {
     if (this.articulo().estado !== 'PUBLICADO' || this.esPropio() || this.abriendoConversacion()) {

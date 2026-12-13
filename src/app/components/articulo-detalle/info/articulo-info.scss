@@ -183,6 +183,11 @@ button {
   grid-template-columns: 1fr;
   gap: 9px;
   padding-top: 19px;
+
+  // Proporción del diseño: 293px / 176px.
+  &--doble {
+    grid-template-columns: 5fr 3fr;
+  }
 }
 
 .contacto-error {
@@ -210,6 +215,17 @@ button {
 
     &:hover {
       background: var(--sl-primary-hover);
+    }
+  }
+
+  &--secundario {
+    background: #fff;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--sl-primary);
+
+    &:hover:not(:disabled) {
+      background: rgba(0, 103, 91, 0.06);
     }
   }
 
@@ -243,6 +259,21 @@ button {
 .vendedor__perfil:focus-visible {
   outline: 3px solid rgba(0, 103, 91, 0.35);
   outline-offset: 3px;
+}
+
+.compra-ok,
+.compra-error {
+  margin-top: 10px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.compra-ok {
+  color: var(--sl-primary);
+}
+
+.compra-error {
+  color: #a1362b;
 }
 
 .report-success {

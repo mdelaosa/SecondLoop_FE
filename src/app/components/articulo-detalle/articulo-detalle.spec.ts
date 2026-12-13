@@ -128,9 +128,81 @@ describe('ArticuloDetalle', () => {
     expect(etiquetas).not.toContain('COMO_NUEVO');
   });
 
-  it('no ofrece comprar (el enunciado no tiene compra)', () => {
-    expect(el.textContent).not.toContain('Comprar');
+  it('muestra la compra y el contacto a visitantes', () => {
+    expect(el.textContent).toContain('Comprar ahora');
     expect(el.textContent).toContain('Preguntar al vendedor');
+  });
+
+  it('redirige al inicio de sesión al intentar comprar sin estar autenticado', () => {
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    el.querySelector<HTMLButtonElement>('.boton--secundario')!.click();
+
+    expect(navegar).toHaveBeenCalledWith(['/login']);
+    httpMock.expectNone(`${API_BASE_URL}/articulos/1/comprar`);
+  });
+
+  it('permite cancelar la compra sin enviar ninguna petición', () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    usuarioId.set(10);
+    fixture.detectChanges();
+    responderFavoritos();
+
+    el.querySelector<HTMLButtonElement>('.boton--secundario')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[role="dialog"]')?.textContent).toContain('¿Confirmar compra?');
+    el.querySelector<HTMLButtonElement>('.modal-footer .btn-light')!.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    httpMock.expectNone(`${API_BASE_URL}/articulos/1/comprar`);
+  });
+
+  it('confirma una sola compra y muestra el artículo como vendido', () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    usuarioId.set(10);
+    fixture.detectChanges();
+    responderFavoritos();
+
+    el.querySelector<HTMLButtonElement>('.boton--secundario')!.click();
+    fixture.detectChanges();
+    const confirmar = el.querySelector<HTMLButtonElement>('.modal-footer .btn-primary')!;
+    confirmar.click();
+    confirmar.click();
+    fixture.detectChanges();
+
+    const peticion = httpMock.expectOne(`${API_BASE_URL}/articulos/1/comprar`);
+    expect(peticion.request.method).toBe('POST');
+    httpMock.expectNone(`${API_BASE_URL}/articulos/1/comprar`);
+    expect(el.querySelector<HTMLButtonElement>('.boton--secundario')?.disabled).toBe(true);
+    peticion.flush({ ...ARTICULO_MOCK, estado: 'VENDIDO' });
+    fixture.detectChanges();
+
+    expect(el.querySelector('.compra-ok')?.textContent).toContain('Compra realizada');
+    expect(el.querySelector<HTMLButtonElement>('.boton--secundario')?.disabled).toBe(true);
+    expect(el.querySelector('.info__aviso')?.textContent).toContain('Vendido');
+  });
+
+  it('muestra el error del servidor si el artículo ya no está disponible', () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    usuarioId.set(10);
+    fixture.detectChanges();
+    responderFavoritos();
+
+    el.querySelector<HTMLButtonElement>('.boton--secundario')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.modal-footer .btn-primary')!.click();
+    httpMock.expectOne(`${API_BASE_URL}/articulos/1/comprar`).flush(
+      { message: 'Este artículo ya no está disponible.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    fixture.detectChanges();
+
+    expect(el.querySelector('.compra-error')?.textContent).toContain('ya no está disponible');
+    expect(el.querySelector('.compra-ok')).toBeNull();
   });
 
   it('redirige al inicio de sesión al preguntar sin estar autenticado', () => {
@@ -154,6 +226,7 @@ describe('ArticuloDetalle', () => {
       authRole.set(role);
       fixture.detectChanges();
       expect(el.querySelector('.boton--primario')).toBeNull();
+      expect(el.querySelector('.boton--secundario')).toBeNull();
     }
   });
 
@@ -224,6 +297,7 @@ describe('ArticuloDetalle', () => {
     expect(el.querySelector('[aria-label="Opciones del artículo"]')).not.toBeNull();
     expect(el.querySelector('.galeria__favorito')).toBeNull();
     expect(el.textContent).not.toContain('Preguntar al vendedor');
+    expect(el.querySelector('.boton--secundario')).toBeNull();
   });
 
   it('no muestra la acción de favoritos si no hay sesión iniciada', () => {
@@ -296,6 +370,7 @@ describe('ArticuloInfo', () => {
 
     expect(el.querySelector('.info__aviso')?.textContent).toContain('En revisión');
     expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('.boton--secundario')?.disabled).toBe(true);
     expect(el.querySelector<HTMLButtonElement>('.reportar')?.disabled).toBe(true);
   });
 

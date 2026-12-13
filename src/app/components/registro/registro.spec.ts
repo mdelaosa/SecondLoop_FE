@@ -32,10 +32,10 @@ describe('Registro', () => {
       username: 'analopez',
       email: 'ana@example.com',
       password: 'abcd1234',
-      foto: 'https://example.com/ana.jpg',
       provincia: 'Madrid',
       codigo_postal: '28001',
     });
+    component.foto.set(new File(['foto'], 'perfil.jpg', { type: 'image/jpeg' }));
     await fixture.whenStable();
     await component.onSubmit(new Event('submit'));
     await fixture.whenStable();

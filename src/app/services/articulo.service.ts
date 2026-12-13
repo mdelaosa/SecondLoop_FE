@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config';
-import type { Articulo, ArticuloFavorito, ArticuloResumen } from '../models/articulo';
+import type { Articulo, ArticuloComprado, ArticuloFavorito, ArticuloResumen } from '../models/articulo';
 
 interface RespuestaFavorito {
   articuloId: number;
@@ -24,6 +24,10 @@ export class ArticuloService {
 
   getFavoritos(): Observable<ArticuloFavorito[]> {
     return this.http.get<ArticuloFavorito[]>(`${this.apiUrl}/favoritos`);
+  }
+
+  getComprados(): Observable<ArticuloComprado[]> {
+    return this.http.get<ArticuloComprado[]>(`${this.apiUrl}/comprados`);
   }
 
   toggleFavorito(id: number): Observable<RespuestaFavorito> {
