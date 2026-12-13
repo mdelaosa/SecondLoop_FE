@@ -1,6 +1,6 @@
 :host {
   display: block;
-  min-height: 100%;
+  flex: 1 0 auto;
   background: var(--home-background-color);
 }
 
@@ -27,20 +27,12 @@
 }
 
 .mensajes-title {
-  margin: 14px 0 10px;
+  margin: 14px 0 0;
   color: #00675b;
   font-size: clamp(2.25rem, 4vw, 3rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.05;
-}
-
-.mensajes-descripcion {
-  margin: 0;
-  color: #494949;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 25px;
 }
 
 .mensajes-estado,
@@ -78,9 +70,9 @@
 
 .mensaje-enlace {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 18px 22px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
   border-radius: 20px;
   color: #2d3748;
   text-decoration: none;
@@ -91,27 +83,99 @@
   outline-offset: 3px;
 }
 
-.mensaje-articulo {
-  color: #00675b;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.54px;
-  line-height: 16px;
-  text-transform: uppercase;
+.mensaje-miniatura {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f3f4f1;
+}
+
+.mensaje-miniatura-imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mensaje-miniatura-vacia {
+  width: 100%;
+  height: 100%;
+  background: rgba(73, 73, 73, 0.08);
+}
+
+.mensaje-detalle {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mensaje-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
 }
 
 .mensaje-participante {
+  overflow: hidden;
   color: #2d3748;
   font-size: 17px;
   font-weight: 600;
   line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mensaje-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mensaje-no-leido {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #00675b;
+}
+
+.mensaje-articulo {
+  overflow: hidden;
+  color: #2d3748;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mensaje-fecha {
+  flex: 0 0 auto;
   color: #494949;
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
+  white-space: nowrap;
+}
+
+.mensaje-preview {
+  overflow: hidden;
+  color: #494949;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 960px) {
@@ -130,7 +194,8 @@
   }
 
   .mensaje-enlace {
-    padding: 16px 18px;
+    gap: 14px;
+    padding: 12px 14px;
   }
 }
 
@@ -143,7 +208,31 @@
     font-size: 2rem;
   }
 
+  .mensaje-enlace {
+    // La fila de dos líneas se estira hasta el alto de la de tres (con "Todavía sin
+    // mensajes"), así no quedan desparejas.
+    gap: 12px;
+    padding: 10px 12px;
+    min-height: 88px;
+  }
+
+  .mensaje-miniatura {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+  }
+
   .mensaje-participante {
     font-size: 16px;
+    line-height: 22px;
+  }
+
+  .mensaje-articulo {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .mensaje-preview {
+    font-size: 12px;
   }
 }
