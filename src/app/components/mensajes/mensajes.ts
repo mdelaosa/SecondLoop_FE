@@ -29,6 +29,7 @@ export class Mensajes {
   readonly conversaciones = signal<Conversacion[]>([]);
   private readonly fotos = signal<ReadonlyMap<number, string | null>>(new Map());
   private readonly fotosRotas = signal<ReadonlySet<number>>(new Set());
+  private ultimaCarga = 0;
   readonly cargando = signal(true);
 
   constructor() {
@@ -44,7 +45,10 @@ export class Mensajes {
   }
 
   async cargarConversaciones(): Promise<void> {
-    this.conversaciones.set(await this.conversacionesService.obtenerConversaciones());
+    const carga = ++this.ultimaCarga;
+    const conversaciones = await this.conversacionesService.obtenerConversaciones();
+    if (carga !== this.ultimaCarga) return;
+    this.conversaciones.set(conversaciones);
     this.cargando.set(false);
   }
 

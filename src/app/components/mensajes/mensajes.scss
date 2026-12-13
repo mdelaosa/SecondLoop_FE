@@ -1,6 +1,6 @@
 :host {
   display: block;
-  min-height: 100%;
+  flex: 1 0 auto;
   background: var(--home-background-color);
 }
 
@@ -131,6 +131,22 @@
   line-height: 24px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mensaje-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mensaje-no-leido {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #00675b;
 }
 
 .mensaje-articulo {
