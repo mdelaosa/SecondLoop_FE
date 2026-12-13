@@ -1,10 +1,13 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { Conversacion } from '../../models/conversacion';
+import { ArticulosApiService } from '../../services/articulos-api.service';
 import { AuthService } from '../../services/auth.service';
 import { ConversacionesService } from '../../services/conversaciones.service';
 import { SocketService } from '../../services/socket.service';
+import { urlImagen } from '../../utils/imagen';
 
 @Component({
   imports: [RouterLink],
@@ -14,6 +17,7 @@ import { SocketService } from '../../services/socket.service';
 })
 export class Mensajes {
   private readonly conversacionesService = inject(ConversacionesService);
+  private readonly articulosApi = inject(ArticulosApiService);
   private readonly socketService = inject(SocketService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly usuarioId = inject(AuthService).usuarioId;
@@ -23,6 +27,8 @@ export class Mensajes {
   });
 
   readonly conversaciones = signal<Conversacion[]>([]);
+  private readonly fotos = signal<ReadonlyMap<number, string | null>>(new Map());
+  private readonly fotosRotas = signal<ReadonlySet<number>>(new Set());
   readonly cargando = signal(true);
 
   constructor() {
@@ -34,11 +40,43 @@ export class Mensajes {
       .subscribe(() => void this.cargarConversaciones());
 
     void this.cargarConversaciones();
+    void this.cargarFotos();
   }
 
   async cargarConversaciones(): Promise<void> {
     this.conversaciones.set(await this.conversacionesService.obtenerConversaciones());
     this.cargando.set(false);
+  }
+
+  /**
+   * Miniaturas de la bandeja.
+   *
+   * La lista de conversaciones no trae la foto del artículo, así que se resuelve con una
+   * sola petición al listado de artículos y se indexa por `articulo_id`. Una prenda que ya
+   * no está publicada no viene en ese listado: esa fila se queda con el recuadro neutro.
+   */
+  private async cargarFotos(): Promise<void> {
+    try {
+      const articulos = await firstValueFrom(this.articulosApi.obtenerPublicados());
+      this.fotos.set(
+        new Map(articulos.map((articulo) => [articulo.id, urlImagen(articulo.fotos[0]?.imagen)])),
+      );
+    } catch {
+      // Sin miniaturas la bandeja sigue funcionando: cada fila cae al recuadro neutro.
+    }
+  }
+
+  fotoArticulo(conversacion: Conversacion): string | null {
+    if (this.fotosRotas().has(conversacion.id)) {
+      return null;
+    }
+
+    return this.fotos().get(conversacion.articulo_id) ?? null;
+  }
+
+  /** La fila guarda la foto del artículo: si el navegador no la encuentra, se descarta. */
+  marcarFotoRota(conversacionId: number): void {
+    this.fotosRotas.update((rotas) => new Set(rotas).add(conversacionId));
   }
 
   /**
