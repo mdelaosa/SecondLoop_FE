@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CrearReporteRequest, EstadoReporte } from '../models/moderacion';
+import { Rol } from '../models/rol';
 import { API_BASE_URL } from './api-url';
 
 const MAX_DETALLE_API = 255;
@@ -31,6 +32,22 @@ export interface ModeracionApi {
   creado_en: string;
   reporte_id: number;
   moderador_id: number;
+  responsable_nombre?: string | null;
+  responsable_rol?: Rol | null;
+}
+
+export function moderationResponsibleLabel(moderation: ModeracionApi): string {
+  const name = moderation.responsable_nombre?.trim();
+  if (name) {
+    return name;
+  }
+  if (moderation.responsable_rol === 'ADMINISTRADOR') {
+    return `Administrador #${moderation.moderador_id}`;
+  }
+  if (moderation.responsable_rol === 'MODERADOR') {
+    return `Moderador #${moderation.moderador_id}`;
+  }
+  return `Responsable #${moderation.moderador_id}`;
 }
 
 @Injectable({ providedIn: 'root' })

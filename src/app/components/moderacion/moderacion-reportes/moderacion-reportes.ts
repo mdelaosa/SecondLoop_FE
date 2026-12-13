@@ -3,16 +3,16 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Articulo } from '../../../models/articulo';
-import { ArticulosApiService } from '../../../services/articulos-api.service';
+import { ArticuloService } from '../../../services/articulo.service';
 import { AuthSessionService } from '../../../services/auth-session.service';
 import {
   AccionModeracionApi,
   ModeracionApi,
   ReporteApi,
   ReportesApiService,
+  moderationResponsibleLabel,
 } from '../../../services/reportes-api.service';
 
-type FiltroReportes = 'TODOS' | 'PRIORIDAD_ALTA';
 type ActividadReciente = { report: ReporteApi; moderation: ModeracionApi };
 
 @Component({
@@ -24,7 +24,7 @@ type ActividadReciente = { report: ReporteApi; moderation: ModeracionApi };
 export class ModeracionReportes {
   private readonly route = inject(ActivatedRoute);
   private readonly reportesApi = inject(ReportesApiService);
-  private readonly articulosApi = inject(ArticulosApiService);
+  private readonly articuloService = inject(ArticuloService);
   private readonly session = inject(AuthSessionService);
   private readonly destroyRef = inject(DestroyRef);
   private articleRequestId = 0;
@@ -35,7 +35,6 @@ export class ModeracionReportes {
   protected readonly articleDetail = signal<Articulo | null>(null);
   protected readonly articleLoading = signal(false);
   protected readonly articleError = signal<string | null>(null);
-  protected readonly filterMenuOpen = signal(false);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly moderatorNote = signal('');
@@ -57,7 +56,7 @@ export class ModeracionReportes {
     void this.loadActivity();
   }
 
-  protected readonly filteredReports = () => this.reports();
+  protected readonly responsibleLabel = moderationResponsibleLabel;
   protected readonly selectedReport = () =>
     this.reports().find((report) => report.id === this.selectedReportId()) ?? null;
 
@@ -117,17 +116,6 @@ export class ModeracionReportes {
     this.moderatorNote.set('');
     this.selectedReportId.set(reportId);
     void this.loadArticleDetails(this.reports().find((report) => report.id === reportId) ?? null);
-  }
-
-  protected toggleFilterMenu(): void {
-    this.filterMenuOpen.update((open) => !open);
-  }
-
-  protected setFilter(filter: FiltroReportes): void {
-    if (filter === 'PRIORIDAD_ALTA') {
-      return;
-    }
-    this.filterMenuOpen.set(false);
   }
 
   protected targetLabel(report: ReporteApi): string {
@@ -316,7 +304,7 @@ export class ModeracionReportes {
 
     this.articleLoading.set(true);
     try {
-      const article = await firstValueFrom(this.articulosApi.obtenerPorId(report.articulo_id));
+      const article = await firstValueFrom(this.articuloService.getById(report.articulo_id));
       if (requestId === this.articleRequestId) {
         this.articleDetail.set(article);
       }

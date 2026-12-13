@@ -46,6 +46,13 @@ describe('Registro', () => {
     expect(component).toBeTruthy();
   });
 
+  it('ofrece un enlace para cerrar y volver al inicio', () => {
+    const cerrar = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.cerrar');
+
+    expect(cerrar?.getAttribute('aria-label')).toBe('Cerrar y volver al inicio');
+    expect(cerrar?.getAttribute('href')).toBe('/');
+  });
+
   it('muestra el aviso de error en cuanto el back rechaza el registro', async () => {
     registrarUsuario.mockRejectedValue(new Error('email duplicado'));
 

@@ -18,11 +18,11 @@ export const ETIQUETA_TALLA: Record<Talla, string> = {
   UNICA: 'Única',
 };
 
-export const ETIQUETA_GENERO: Record<Genero, string> = {
+export const ETIQUETA_GENERO = {
   H: 'Hombre',
   M: 'Mujer',
   UNISEX: 'Unisex',
-};
+} as const satisfies Record<Genero, string>;
 
 export const ETIQUETA_CONSERVACION: Record<EstadoConservacion, string> = {
   NUEVO: 'Nuevo',

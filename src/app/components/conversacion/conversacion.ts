@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { Conversacion as ConversacionDelHilo } from '../../models/conversacion';
 import { Mensaje } from '../../models/mensaje';
 import { Valoracion } from '../../models/valoracion';
-import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ArticuloService } from '../../services/articulo.service';
 import { AuthService } from '../../services/auth.service';
 import { ConversacionesService } from '../../services/conversaciones.service';
 import { SocketService } from '../../services/socket.service';
@@ -37,7 +37,7 @@ interface Interlocutor {
 })
 export class Conversacion {
   private readonly conversacionesService = inject(ConversacionesService);
-  private readonly articulosApi = inject(ArticulosApiService);
+  private readonly articulosApi = inject(ArticuloService);
   private readonly usuariosApi = inject(UsuariosApiService);
   private readonly valoracionesService = inject(ValoracionesService);
   private readonly socketService = inject(SocketService);
@@ -127,7 +127,7 @@ export class Conversacion {
 
     try {
       const detalle = await firstValueFrom(
-        this.articulosApi.obtenerPorId(conversacion.articulo_id),
+        this.articulosApi.getById(conversacion.articulo_id),
       );
       this.articulo.set({
         id: detalle.id,

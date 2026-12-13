@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Conversacion } from '../../models/conversacion';
-import { ArticulosApiService } from '../../services/articulos-api.service';
+import { ArticuloService } from '../../services/articulo.service';
 import { AuthService } from '../../services/auth.service';
 import { ConversacionesService } from '../../services/conversaciones.service';
 import { SocketService } from '../../services/socket.service';
@@ -17,7 +17,7 @@ import { urlImagen } from '../../utils/imagen';
 })
 export class Mensajes {
   private readonly conversacionesService = inject(ConversacionesService);
-  private readonly articulosApi = inject(ArticulosApiService);
+  private readonly articulosApi = inject(ArticuloService);
   private readonly socketService = inject(SocketService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly usuarioId = inject(AuthService).usuarioId;
@@ -57,7 +57,7 @@ export class Mensajes {
    */
   private async cargarFotos(): Promise<void> {
     try {
-      const articulos = await firstValueFrom(this.articulosApi.obtenerPublicados());
+      const articulos = await firstValueFrom(this.articulosApi.getAll());
       this.fotos.set(
         new Map(articulos.map((articulo) => [articulo.id, urlImagen(articulo.fotos[0]?.imagen)])),
       );

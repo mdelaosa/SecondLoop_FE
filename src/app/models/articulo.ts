@@ -37,3 +37,9 @@ export interface Articulo {
   // La valoración del vendedor no viene aquí: el detalle la calcula en el front con
   // GET /api/valoraciones/usuarios/:vendedor_id, igual que el perfil.
 }
+
+/** Fields omitted by GET /articulos compared with the detail response. */
+export type ArticuloResumen = Omit<
+  Articulo,
+  'vendedor_nombre' | 'vendedor_foto' | 'vendedor_valoracion_media' | 'vendedor_num_valoraciones'
+>;

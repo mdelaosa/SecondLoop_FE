@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { Articulo } from '../../../models/articulo';
 import { Rol } from '../../../models/rol';
-import { ArticulosApiService } from '../../../services/articulos-api.service';
+import { ArticuloService } from '../../../services/articulo.service';
 import { AuthSessionService } from '../../../services/auth-session.service';
 import { ReporteApi, ReportesApiService } from '../../../services/reportes-api.service';
 import { ModeracionReportes } from './moderacion-reportes';
@@ -63,7 +63,7 @@ describe('ModeracionReportes', () => {
     getModerationHistory: vi.fn(),
     moderateReport: vi.fn(),
   };
-  const articulosApi = { obtenerPorId: vi.fn() };
+  const articuloService = { getById: vi.fn() };
   const role = signal<Rol | null>('MODERADOR');
   let fixture: ComponentFixture<ModeracionReportes>;
 
@@ -73,7 +73,7 @@ describe('ModeracionReportes', () => {
     reportesApi.getAllReports.mockClear();
     reportesApi.getModerationHistory.mockClear();
     reportesApi.moderateReport.mockClear();
-    articulosApi.obtenerPorId.mockReset();
+    articuloService.getById.mockReset();
     reportesApi.getPendingReports.mockResolvedValue([userReport]);
     reportesApi.getAllReports.mockResolvedValue([userReport]);
     reportesApi.getModerationHistory.mockResolvedValue([]);
@@ -84,7 +84,7 @@ describe('ModeracionReportes', () => {
       providers: [
         provideRouter([]),
         { provide: ReportesApiService, useValue: reportesApi },
-        { provide: ArticulosApiService, useValue: articulosApi },
+        { provide: ArticuloService, useValue: articuloService },
         { provide: AuthSessionService, useValue: { role: role.asReadonly() } },
       ],
     }).compileComponents();
@@ -102,6 +102,43 @@ describe('ModeracionReportes', () => {
     expect(buttons).toHaveLength(2);
     expect([...buttons].every((button) => !button.disabled)).toBe(true);
     expect(element.querySelector('.article-full-link')).toBeNull();
+    expect(element.querySelector('.filter-button')).toBeNull();
+    expect(element.querySelector('.queue-header')?.textContent).toContain('1 pendientes');
+  });
+
+  it('muestra el nombre del responsable y su rol cuando no hay nombre', async () => {
+    reportesApi.getModerationHistory.mockResolvedValue([
+      {
+        id: 1,
+        accion: 'CIERRE_SIN_INFRACCION',
+        creado_en: '2026-12-04T10:00:00.000Z',
+        reporte_id: userReport.id,
+        moderador_id: 2,
+        responsable_nombre: 'Ana García',
+        responsable_rol: 'MODERADOR',
+      },
+      {
+        id: 2,
+        accion: 'BLOQUEAR_USUARIO',
+        creado_en: '2026-12-04T11:00:00.000Z',
+        reporte_id: userReport.id,
+        moderador_id: 7,
+        responsable_nombre: null,
+        responsable_rol: 'ADMINISTRADOR',
+      },
+    ]);
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ModeracionReportes);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const labels = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.activity-moderator'),
+        (element) => element.textContent?.trim(),
+      );
+      expect(labels).toEqual(['Administrador #7', 'Ana García']);
+    });
   });
 
   it('muestra la resolución como toast y lo oculta tras tres segundos', async () => {
@@ -133,7 +170,7 @@ describe('ModeracionReportes', () => {
     const selectedReport = createArticleReport(32, 32, 'Chaqueta Denim');
     reportesApi.getPendingReports.mockResolvedValueOnce([firstReport, selectedReport]);
     reportesApi.getAllReports.mockResolvedValueOnce([firstReport, selectedReport]);
-    articulosApi.obtenerPorId.mockReturnValue(of(selectedArticle));
+    articuloService.getById.mockReturnValue(of(selectedArticle));
 
     fixture.destroy();
     const listFixture = TestBed.createComponent(ModeracionReportes);
@@ -148,7 +185,7 @@ describe('ModeracionReportes', () => {
     const rows = listFixture.nativeElement.querySelectorAll('.report-row');
     expect(rows[0].textContent).toContain('Chaqueta Denim');
     expect(rows[1].textContent).toContain('Camiseta Vans');
-    expect(articulosApi.obtenerPorId).toHaveBeenCalledWith(selectedReport.articulo_id);
+    expect(articuloService.getById).toHaveBeenCalledWith(selectedReport.articulo_id);
 
     const articleLink = listFixture.nativeElement.querySelector(
       '.article-full-link',

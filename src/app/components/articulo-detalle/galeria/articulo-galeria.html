@@ -6,6 +6,7 @@
       <div class="galeria__imagen galeria__imagen--vacia">Sin fotos</div>
     }
 
+    <!-- Favoritos desactivados temporalmente; quitar este comentario para reactivarlos.
     @if (mostrarFavorito()) {
       <button
         type="button"
@@ -18,6 +19,7 @@
         <img src="assets/articulo-detalle/icon-heart.svg" alt="" width="20" height="20" />
       </button>
     }
+    -->
 
     @if (imagenes().length > 0) {
       <span class="galeria__contador">{{ seleccionada() + 1 }} / {{ imagenes().length }}</span>
