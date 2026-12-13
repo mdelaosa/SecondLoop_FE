@@ -37,7 +37,12 @@
                   </time>
                 }
               </span>
-              <span class="mensaje-articulo">{{ tituloArticulo(conversacion) }}</span>
+              <span class="mensaje-resumen">
+                <span class="mensaje-articulo">{{ tituloArticulo(conversacion) }}</span>
+                @if (conversacion.ultimo_mensaje_sin_leer) {
+                  <span class="mensaje-no-leido" role="img" aria-label="Mensajes sin leer"></span>
+                }
+              </span>
               @if (!conversacion.ultimo_mensaje_en) {
                 <span class="mensaje-preview">Todavía sin mensajes</span>
               }
