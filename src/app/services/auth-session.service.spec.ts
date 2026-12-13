@@ -11,6 +11,8 @@ const profile: PerfilUsuarioSesion = {
   foto: null,
   rol: 'ADMINISTRADOR',
 };
+const tokenValido = `header.${btoa(JSON.stringify({ id: 1, exp: 4102444800 }))}.signature`;
+const tokenCaducado = `header.${btoa(JSON.stringify({ id: 1, exp: 1 }))}.signature`;
 
 describe('AuthSessionService', () => {
   const messagingAuth = {
@@ -19,7 +21,10 @@ describe('AuthSessionService', () => {
       localStorage.setItem('token', token);
       localStorage.removeItem('secondloop_token');
     }),
-    logout: vi.fn(() => localStorage.removeItem('token')),
+    logout: vi.fn(() => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('secondloop_token');
+    }),
   };
 
   beforeEach(() => {
@@ -42,13 +47,13 @@ describe('AuthSessionService', () => {
       ],
     });
     const session = TestBed.inject(AuthSessionService);
-    localStorage.setItem('token', 'valid-token');
+    localStorage.setItem('token', tokenValido);
 
     await expect(session.resolveRole()).resolves.toBe('ADMINISTRADOR');
-    expect(obtenerPerfilUsuario).toHaveBeenCalledWith('valid-token');
+    expect(obtenerPerfilUsuario).toHaveBeenCalledWith(tokenValido);
     expect(session.role()).toBe('ADMINISTRADOR');
     expect(session.profile()).toEqual(profile);
-    expect(messagingAuth.setAuthenticated).toHaveBeenCalledWith('valid-token', 'ADMINISTRADOR');
+    expect(messagingAuth.setAuthenticated).toHaveBeenCalledWith(tokenValido, 'ADMINISTRADOR');
   });
 
   it('migrates an existing messaging token into the shared session', async () => {
@@ -60,12 +65,12 @@ describe('AuthSessionService', () => {
       ],
     });
     const session = TestBed.inject(AuthSessionService);
-    localStorage.setItem('secondloop_token', 'legacy-token');
+    localStorage.setItem('secondloop_token', tokenValido);
 
     await expect(session.resolveRole()).resolves.toBe('ADMINISTRADOR');
 
-    expect(obtenerPerfilUsuario).toHaveBeenCalledWith('legacy-token');
-    expect(localStorage.getItem('token')).toBe('legacy-token');
+    expect(obtenerPerfilUsuario).toHaveBeenCalledWith(tokenValido);
+    expect(localStorage.getItem('token')).toBe(tokenValido);
     expect(localStorage.getItem('secondloop_token')).toBeNull();
   });
 
@@ -77,7 +82,7 @@ describe('AuthSessionService', () => {
       ],
     });
     const session = TestBed.inject(AuthSessionService);
-    localStorage.setItem('token', 'token-without-role');
+    localStorage.setItem('token', tokenValido);
 
     await expect(session.resolveRole()).resolves.toBeNull();
     expect(localStorage.getItem('token')).toBeNull();
@@ -88,12 +93,30 @@ describe('AuthSessionService', () => {
       providers: [{ provide: AuthService, useValue: messagingAuth }],
     });
     const session = TestBed.inject(AuthSessionService);
-    session.setAuthenticated('valid-token', { ...profile, rol: 'MODERADOR' });
+    session.setAuthenticated(tokenValido, { ...profile, rol: 'MODERADOR' });
 
     session.logout();
 
     expect(localStorage.getItem('token')).toBeNull();
     expect(session.role()).toBeNull();
     expect(session.profile()).toBeNull();
+  });
+
+  it('descarta el rol en memoria cuando el token ha caducado', async () => {
+    const obtenerPerfilUsuario = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ServiceAuth, useValue: { obtenerPerfilUsuario } },
+        { provide: AuthService, useValue: messagingAuth },
+      ],
+    });
+    const session = TestBed.inject(AuthSessionService);
+    session.setAuthenticated(tokenCaducado, profile);
+
+    await expect(session.resolveRole()).resolves.toBeNull();
+    expect(session.role()).toBeNull();
+    expect(session.profile()).toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(obtenerPerfilUsuario).not.toHaveBeenCalled();
   });
 });
