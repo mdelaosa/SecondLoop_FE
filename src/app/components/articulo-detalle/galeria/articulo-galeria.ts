@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 
 const MAX_MINIATURAS = 4;
 
@@ -12,9 +12,11 @@ export class ArticuloGaleria {
   readonly titulo = input.required<string>();
   /** Falso cuando el artículo es del usuario: no tiene sentido guardarlo en favoritos. */
   readonly mostrarFavorito = input(true);
+  readonly favorito = input(false);
+  readonly favoritoDeshabilitado = input(false);
+  readonly favoritoClic = output<void>();
 
   protected readonly seleccionada = signal(0);
-  protected readonly favorito = signal(false);
 
   protected readonly imagenActual = computed(() => this.imagenes()[this.seleccionada()]);
   protected readonly miniaturas = computed(() => this.imagenes().slice(0, MAX_MINIATURAS));
@@ -28,6 +30,6 @@ export class ArticuloGaleria {
   }
 
   protected alternarFavorito(): void {
-    this.favorito.update((valor) => !valor);
+    this.favoritoClic.emit();
   }
 }

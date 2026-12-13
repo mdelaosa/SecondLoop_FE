@@ -345,44 +345,77 @@ describe('Explore', () => {
     expect(fixture.nativeElement.querySelectorAll('.product-card').length).toBe(2);
   });
 
-  it('should keep favorite controls hidden while preserving their state logic', () => {
-    expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
-
+  it('loads persisted favorites and toggles them through the API', () => {
     authenticated.set(true);
     authRole.set('USUARIO');
     currentUserId.set(2);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
-    component.toggleFavorite(component.products()[0].id);
-    expect(component.isFavorite(component.products()[0].id)).toBe(true);
+    const favoritesRequest = httpMock.expectOne(`${API_BASE_URL}/articulos/favoritos`);
+    expect(favoritesRequest.request.method).toBe('GET');
+    favoritesRequest.flush(apiArticles.slice(0, 1));
+    fixture.detectChanges();
+
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+      '.favorite-toggle',
+    );
+    expect(buttons).toHaveLength(apiArticles.length);
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0].textContent).toContain('♥');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
+
+    buttons[1].click();
+    const addRequest = httpMock.expectOne(`${API_BASE_URL}/articulos/2/favorito`);
+    expect(addRequest.request.method).toBe('POST');
+    expect(addRequest.request.body).toEqual({});
+    addRequest.flush({ articuloId: 2, isFavorite: true });
+    fixture.detectChanges();
+    expect(component.isFavorite(2)).toBe(true);
+
+    buttons[0].click();
+    const removeRequest = httpMock.expectOne(`${API_BASE_URL}/articulos/1/favorito`);
+    removeRequest.flush({ articuloId: 1, isFavorite: false });
+    fixture.detectChanges();
+    expect(component.isFavorite(1)).toBe(false);
   });
 
-  it('should hide favorite controls from moderators and administrators', () => {
-    authenticated.set(true);
-
-    for (const role of ['MODERADOR', 'ADMINISTRADOR'] as const) {
-      authRole.set(role);
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
-    }
-  });
-
-  it('should retain favorite eligibility logic while keeping controls hidden', () => {
+  it('does not show a favorite action on the seller’s own item', () => {
     authenticated.set(true);
     authRole.set('USUARIO');
     currentUserId.set(1);
     fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(0);
-    expect(component.canFavorite(component.products()[0])).toBe(false);
-
-    currentUserId.set(2);
+    httpMock.expectOne(`${API_BASE_URL}/articulos/favoritos`).flush([]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(0);
+    expect(component.canFavorite(component.products()[0])).toBe(false);
+  });
+
+  it('loads favorite state after the current user changes', () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    currentUserId.set(1);
+    fixture.detectChanges();
+    httpMock.expectOne(`${API_BASE_URL}/articulos/favoritos`).flush([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(0);
+
+    currentUserId.set(2);
+    fixture.detectChanges();
+    httpMock.expectOne(`${API_BASE_URL}/articulos/favoritos`).flush([]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.favorite-toggle')).toHaveLength(8);
     expect(component.canFavorite(component.products()[0])).toBe(true);
+  });
+
+  it('keeps favorite controls hidden from moderators and administrators', () => {
+    authenticated.set(true);
+    for (const role of ['MODERADOR', 'ADMINISTRADOR'] as const) {
+      authRole.set(role);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.favorite-toggle')).toBeNull();
+    }
   });
 });
 

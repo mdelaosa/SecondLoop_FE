@@ -355,6 +355,9 @@
     </div>
 
     <section class="results" aria-label="Artículos disponibles">
+      @if (favoriteError()) {
+        <p class="error-state" role="alert">{{ favoriteError() }}</p>
+      }
       @if (loading()) {
         <p class="loading-state" role="status">Cargando artículos...</p>
       } @else if (loadError()) {
@@ -375,11 +378,11 @@
                   }
                   <span class="condition-badge">{{ product.condition }}</span>
                 </a>
-                <!-- Favoritos desactivados temporalmente; quitar este comentario para reactivarlos.
                 @if (canFavorite(product)) {
                   <button
                     class="favorite-toggle"
                     type="button"
+                    [disabled]="!favoriteDataReady() || isFavoritePending(product.id)"
                     [attr.aria-label]="
                       isFavorite(product.id)
                         ? 'Quitar ' + product.name + ' de favoritos'
@@ -391,7 +394,6 @@
                     <span aria-hidden="true">{{ isFavorite(product.id) ? '♥' : '♡' }}</span>
                   </button>
                 }
-                -->
               </div>
 
               <a

@@ -5,6 +5,22 @@ export interface Foto {
   imagen: string;
 }
 
+export interface ArticuloFavorito {
+  id: number;
+  titulo: string;
+  precio: number | string;
+  talla: Talla;
+  genero: Genero;
+  marca: string | null;
+  estado_conservacion: EstadoConservacion;
+  estado: EstadoArticulo;
+  categoria_nombre: string;
+  vendedor_id: number;
+  vendedor_username: string;
+  localizacion: string | null;
+  fotos: Foto[];
+}
+
 /**
  * Respuesta de GET /api/articulos/:idArticulo (rama feature/rutas-articulos del back).
  * Los nombres son los de la BD: no renombrar aquí sin cambiarlos en el back.
