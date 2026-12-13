@@ -36,6 +36,12 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Authentication
+
+Protected routes reject expired or malformed session tokens. For authenticated API requests,
+the interceptor also closes the session and redirects to login when the token has expired or
+the server rejects it with a 401. The backend remains responsible for validating token signatures.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

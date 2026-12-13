@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { ServiceAuth } from '../../services/service-auth';
 import { Login } from './login';
 
@@ -65,5 +65,23 @@ describe('Login', () => {
     const aviso = await enviarConError(new HttpErrorResponse({ status: 500 }));
 
     expect(aviso).toBe('No se pudo iniciar sesión. Inténtalo de nuevo.');
+  });
+});
+
+describe('Login con sesión caducada', () => {
+  it('informa del motivo al volver a iniciar sesión', () => {
+    TestBed.configureTestingModule({
+      imports: [Login],
+      providers: [
+        provideRouter([]),
+        { provide: ServiceAuth, useValue: { loginUsuario: vi.fn(), obtenerPerfilUsuario: vi.fn() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ sesion: 'expirada' }) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.aviso-error')?.textContent)
+      .toContain('Tu sesión ha caducado o ya no es válida');
   });
 });

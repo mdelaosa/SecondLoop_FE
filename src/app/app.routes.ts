@@ -31,6 +31,7 @@ export const routes: Routes = [
   },
   {
     path: 'perfil',
+    canActivate: [authGuard],
     loadComponent: () => import('./components/perfil/perfil').then((module) => module.Perfil),
     data: { propio: true },
   },

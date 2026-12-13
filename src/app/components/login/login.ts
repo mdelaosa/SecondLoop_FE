@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ServiceAuth } from '../../services/service-auth';
 import { AuthSessionService } from '../../services/auth-session.service';
 
@@ -16,7 +16,11 @@ export class Login {
   private readonly session = inject(AuthSessionService);
   private readonly router = inject(Router);
 
-  readonly mensajeError = signal('');
+  readonly mensajeError = signal(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('sesion') === 'expirada'
+      ? 'Tu sesión ha caducado o ya no es válida. Inicia sesión de nuevo.'
+      : '',
+  );
 
   loginForm = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),

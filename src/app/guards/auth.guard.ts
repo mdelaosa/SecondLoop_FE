@@ -1,12 +1,18 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { AuthSessionService } from '../services/auth-session.service';
 
 export const authGuard: CanActivateFn = () => {
-  if (inject(AuthService).estaAutenticado()) {
+  const auth = inject(AuthService);
+  const session = inject(AuthSessionService);
+  const router = inject(Router);
+  const teniaToken = auth.token() !== null;
+  if (session.validarSesion()) {
     return true;
   }
 
-  // Todavía no hay pantalla de login en este repo, así que el visitante vuelve al inicio.
-  return inject(Router).createUrlTree(['/']);
+  return teniaToken
+    ? router.createUrlTree(['/login'], { queryParams: { sesion: 'expirada' } })
+    : router.createUrlTree(['/']);
 };
