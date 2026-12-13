@@ -5,6 +5,7 @@ import {
   ModeracionApi,
   ReporteApi,
   ReportesApiService,
+  moderationResponsibleLabel,
 } from '../../../services/reportes-api.service';
 
 type ActividadModeracion = { report: ReporteApi; moderation: ModeracionApi };
@@ -88,9 +89,7 @@ export class ModeracionHistorial {
     return accion === 'RETIRAR_ARTICULO' || accion === 'BLOQUEAR_USUARIO';
   }
 
-  protected responsibleLabel(moderation: ModeracionApi): string {
-    return `Responsable #${moderation.moderador_id}`;
-  }
+  protected readonly responsibleLabel = moderationResponsibleLabel;
 
   protected canUndo(item: ActividadModeracion): boolean {
     return item.report.estado === 'REVISADO';

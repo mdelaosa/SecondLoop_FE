@@ -40,9 +40,16 @@
     transform: scale(1.05);
   }
 
-  &--activo {
-    background: #ffe9e9;
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
   }
+
+  &--activo {
+    color: var(--sl-primary-hover);
+  }
+
+  span { font: 27px/1 Arial, sans-serif; }
 }
 
 .galeria__contador {

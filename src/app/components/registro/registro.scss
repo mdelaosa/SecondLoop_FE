@@ -140,3 +140,28 @@ button:disabled {
   color: #00675B;
 }
 
+.tarjeta {
+  position: relative;
+}
+
+.cerrar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #53433c;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.cerrar:hover,
+.cerrar:focus-visible {
+  background: rgba(0, 107, 84, 0.1);
+  color: #00675B;
+}

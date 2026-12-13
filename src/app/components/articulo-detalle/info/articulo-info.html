@@ -61,23 +61,35 @@
       (articuloEliminado)="articuloEliminado.emit($event)"
     />
   } @else {
-    <!-- Contactar y reportar exigen sesión: cuando esté la auth en develop, si no hay sesión → /login. -->
-    <div class="acciones" [class.acciones--doble]="mostrarComprar()">
-      <button type="button" class="boton boton--primario" [disabled]="a.estado !== 'PUBLICADO'">
-        <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
-        Preguntar al vendedor
-      </button>
-      @if (mostrarComprar()) {
-        <button
-          type="button"
-          class="boton boton--secundario"
-          [disabled]="a.estado !== 'PUBLICADO' || comprando()"
-          (click)="abrirCompra()"
-        >
-          {{ comprando() ? 'Comprando…' : 'Comprar ahora' }}
-        </button>
-      }
-    </div>
+    @if (mostrarContacto() || mostrarComprar()) {
+      <div class="acciones" [class.acciones--doble]="mostrarContacto() && mostrarComprar()">
+        @if (mostrarContacto()) {
+          <button
+            type="button"
+            class="boton boton--primario"
+            [disabled]="a.estado !== 'PUBLICADO' || abriendoConversacion()"
+            (click)="preguntarAlVendedor()"
+          >
+            <img src="assets/articulo-detalle/icon-message.svg" alt="" width="20" height="20" />
+            {{ abriendoConversacion() ? 'Abriendo conversación…' : 'Preguntar al vendedor' }}
+          </button>
+        }
+        @if (mostrarComprar()) {
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="a.estado !== 'PUBLICADO' || comprando()"
+            (click)="abrirCompra()"
+          >
+            {{ comprando() ? 'Comprando…' : 'Comprar ahora' }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (errorContacto(); as error) {
+      <p class="contacto-error" role="alert">{{ error }}</p>
+    }
 
     @if (compraRealizada()) {
       <p class="compra-ok" role="status">¡Compra realizada! Hemos avisado al vendedor.</p>

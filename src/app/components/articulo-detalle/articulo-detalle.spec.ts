@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { API_BASE_URL } from '../../config';
 import { vi } from 'vitest';
@@ -109,6 +109,13 @@ describe('ArticuloDetalle', () => {
 
   afterEach(() => httpMock.verify());
 
+  function responderFavoritos(ids: number[] = []): void {
+    httpMock
+      .expectOne(`${API_BASE_URL}/articulos/favoritos`)
+      .flush(ids.map((id) => ({ ...ARTICULO_MOCK, id })));
+    fixture.detectChanges();
+  }
+
   it('carga el artículo de la URL desde la API y conserva los DECIMAL como texto', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Chaqueta denim vintage');
     expect(el.querySelector('.info__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
@@ -124,6 +131,90 @@ describe('ArticuloDetalle', () => {
   it('no ofrece comprar (el enunciado no tiene compra)', () => {
     expect(el.textContent).not.toContain('Comprar');
     expect(el.textContent).toContain('Preguntar al vendedor');
+  });
+
+  it('redirige al inicio de sesión al preguntar sin estar autenticado', () => {
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    el.querySelector<HTMLButtonElement>('.boton--primario')!.click();
+
+    expect(navegar).toHaveBeenCalledWith('/login');
+  });
+
+  it('ofrece contacto a usuarios, pero no a moderadores ni administradores', () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    usuarioId.set(10);
+    fixture.detectChanges();
+    responderFavoritos();
+
+    expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(false);
+
+    for (const role of ['MODERADOR', 'ADMINISTRADOR'] as const) {
+      authRole.set(role);
+      fixture.detectChanges();
+      expect(el.querySelector('.boton--primario')).toBeNull();
+    }
+  });
+
+  it.each([200, 201])(
+    'abre la conversación existente o nueva devuelta por el servidor (HTTP %i)',
+    async (status) => {
+      authenticated.set(true);
+      authRole.set('USUARIO');
+      usuarioId.set(10);
+      fixture.detectChanges();
+      responderFavoritos();
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const boton = el.querySelector<HTMLButtonElement>('.boton--primario')!;
+
+      boton.click();
+      boton.click();
+      fixture.detectChanges();
+
+      expect(boton.disabled).toBe(true);
+      const peticion = httpMock.expectOne(`${API_BASE_URL}/conversaciones`);
+      expect(peticion.request.method).toBe('POST');
+      expect(peticion.request.body).toEqual({ articulo_id: ARTICULO_MOCK.id });
+      httpMock.expectNone(`${API_BASE_URL}/conversaciones`);
+      peticion.flush(
+        { message: 'ok', conversacion: { id: 42 } },
+        { status, statusText: status === 201 ? 'Created' : 'OK' },
+      );
+      await vi.waitFor(() => expect(navegar).toHaveBeenCalledWith(['/mensajes', 42]));
+    },
+  );
+
+  it('muestra el error y permite reintentar si no se puede abrir la conversación', async () => {
+    authenticated.set(true);
+    authRole.set('USUARIO');
+    usuarioId.set(10);
+    fixture.detectChanges();
+    responderFavoritos();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const boton = el.querySelector<HTMLButtonElement>('.boton--primario')!;
+
+    boton.click();
+    httpMock.expectOne(`${API_BASE_URL}/conversaciones`).flush(
+      { message: 'Error' },
+      { status: 500, statusText: 'Server Error' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.contacto-error')?.textContent).toContain(
+      'No se pudo abrir la conversación',
+    );
+    expect(boton.disabled).toBe(false);
+    expect(navegar).not.toHaveBeenCalled();
+
+    boton.click();
+    httpMock.expectOne(`${API_BASE_URL}/conversaciones`).flush({
+      message: 'ok',
+      conversacion: { id: 42 },
+    });
+    await fixture.whenStable();
+    expect(navegar).toHaveBeenCalledWith(['/mensajes', 42]);
   });
 
   it('muestra las acciones del propietario sin ofrecer contacto ni favoritos', () => {
@@ -172,13 +263,25 @@ describe('ArticuloDetalle', () => {
     );
   });
 
-  it('mantiene oculto el favorito aunque el rol permita marcarlo', async () => {
+  it('marca y desmarca el favorito usando el estado persistido del backend', () => {
     authenticated.set(true);
     authRole.set('USUARIO');
+    usuarioId.set(10);
     fixture.detectChanges();
-    await fixture.whenStable();
+    responderFavoritos([ARTICULO_MOCK.id]);
 
-    expect(el.querySelector('.galeria__favorito')).toBeNull();
+    const button = el.querySelector<HTMLButtonElement>('.galeria__favorito')!;
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.textContent).toContain('♥');
+
+    button.click();
+    const request = httpMock.expectOne(`${API_BASE_URL}/articulos/1/favorito`);
+    expect(request.request.method).toBe('POST');
+    request.flush({ articuloId: 1, isFavorite: false });
+    fixture.detectChanges();
+
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.textContent).toContain('♡');
   });
 });
 

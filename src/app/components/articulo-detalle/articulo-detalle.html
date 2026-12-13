@@ -25,7 +25,13 @@
         [imagenes]="imagenes()"
         [titulo]="a.titulo"
         [mostrarFavorito]="puedeMarcarFavorito()"
+        [favorito]="favorito()"
+        [favoritoDeshabilitado]="favoritoCargando() || !favoritoListo()"
+        (favoritoClic)="alternarFavorito()"
       />
+      @if (errorFavorito()) {
+        <p class="favorito-error" role="alert">{{ errorFavorito() }}</p>
+      }
       <app-articulo-info
         class="detalle__info"
         [articulo]="a"

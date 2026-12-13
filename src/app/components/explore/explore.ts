@@ -5,11 +5,13 @@ import {
   HostListener,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import type { ArticuloResumen } from '../../models/articulo';
 import { ETIQUETA_CONSERVACION, ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
 import { AuthService } from '../../services/auth.service';
@@ -134,6 +136,42 @@ export class Explore implements OnInit {
   readonly selectedCondition = signal('');
   readonly selectedLocation = signal('');
   readonly favoriteIds = signal<Set<number>>(new Set());
+  readonly favoriteError = signal<string | null>(null);
+  readonly favoriteDataReady = signal(false);
+  readonly pendingFavoriteIds = signal<Set<number>>(new Set());
+  private favoriteUserIdLoaded: number | null = null;
+  private readonly syncFavorites = effect(() => {
+    const userId = this.auth.usuarioId();
+    const canLoadFavorites =
+      this.auth.estaAutenticado() && this.auth.rol() === 'USUARIO' && userId !== null;
+
+    if (!canLoadFavorites) {
+      this.favoriteIds.set(new Set());
+      this.favoriteDataReady.set(false);
+      this.favoriteUserIdLoaded = null;
+      return;
+    }
+
+    if (this.favoriteUserIdLoaded === userId) return;
+
+    this.favoriteUserIdLoaded = userId;
+    this.favoriteDataReady.set(false);
+    this.favoriteError.set(null);
+    this.articuloService
+      .getFavoritos()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (favorites) => {
+          if (this.auth.usuarioId() !== userId) return;
+          this.favoriteIds.set(new Set(favorites.map((article) => article.id)));
+          this.favoriteDataReady.set(true);
+        },
+        error: () => {
+          if (this.auth.usuarioId() !== userId) return;
+          this.favoriteError.set('No se pudieron cargar tus favoritos.');
+        },
+      });
+  });
 
   ngOnInit(): void {
     const categoryIdParam = this.route.snapshot.queryParamMap.get('categoria_id');
@@ -432,15 +470,37 @@ export class Explore implements OnInit {
   }
 
   toggleFavorite(productId: number): void {
-    this.favoriteIds.update((favorites) => {
-      const nextFavorites = new Set(favorites);
-      if (nextFavorites.has(productId)) {
-        nextFavorites.delete(productId);
-      } else {
-        nextFavorites.add(productId);
-      }
-      return nextFavorites;
-    });
+    if (!this.favoriteDataReady() || this.pendingFavoriteIds().has(productId)) return;
+
+    this.favoriteError.set(null);
+    this.pendingFavoriteIds.update((ids) => new Set(ids).add(productId));
+    this.articuloService
+      .toggleFavorito(productId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() =>
+          this.pendingFavoriteIds.update((ids) => {
+            const next = new Set(ids);
+            next.delete(productId);
+            return next;
+          }),
+        ),
+      )
+      .subscribe({
+        next: ({ articuloId, isFavorite }) => {
+          this.favoriteIds.update((ids) => {
+            const next = new Set(ids);
+            if (isFavorite) next.add(articuloId);
+            else next.delete(articuloId);
+            return next;
+          });
+        },
+        error: () => this.favoriteError.set('No se pudo actualizar el favorito. Inténtalo de nuevo.'),
+      });
+  }
+
+  isFavoritePending(productId: number): boolean {
+    return this.pendingFavoriteIds().has(productId);
   }
 
   private toProduct(article: ArticuloResumen): Product {
