@@ -51,7 +51,7 @@ function articulosDeUsuario(): ArticuloPerfil[] {
 }
 
 /** Responde a las peticiones de perfil y artículos según el tipo de perfil. */
-function responderPerfil(propio: boolean) {
+function responderPerfil(propio: boolean, compras: 'con-articulos' | 'vacio' | 'error' = 'con-articulos') {
   const http = TestBed.inject(HttpTestingController);
   if (propio) {
     http.expectOne(`${API_BASE_URL}/usuarios/perfil`).flush({ message: 'ok', usuario: usuarioPropio });
@@ -59,6 +59,12 @@ function responderPerfil(propio: boolean) {
     http
       .expectOne(`${API_BASE_URL}/articulos/favoritos`)
       .flush(articulos().filter((articulo) => articulo.estado === 'PUBLICADO'));
+    const comprados = http.expectOne(`${API_BASE_URL}/articulos/comprados`);
+    if (compras === 'error') {
+      comprados.flush({ message: 'Error' }, { status: 500, statusText: 'Server Error' });
+    } else {
+      comprados.flush(compras === 'vacio' ? [] : [articulos()[1]]);
+    }
   } else {
     http.expectOne(`${API_BASE_URL}/usuarios/2`).flush({ message: 'ok', usuario: usuarioPublico });
     http
@@ -86,7 +92,7 @@ const moderationApi = {
   createReport: vi.fn().mockResolvedValue(undefined),
 };
 
-function crear(propio: boolean) {
+function crear(propio: boolean, compras: 'con-articulos' | 'vacio' | 'error' = 'con-articulos') {
   TestBed.configureTestingModule({
     imports: [Perfil],
     providers: [
@@ -105,7 +111,7 @@ function crear(propio: boolean) {
   });
   const fixture = TestBed.createComponent(Perfil);
   fixture.detectChanges();
-  responderPerfil(propio);
+  responderPerfil(propio, compras);
   const id = propio ? 1 : 2;
   TestBed.inject(HttpTestingController)
     .expectOne(`${API_BASE_URL}/valoraciones/usuarios/${id}`)
@@ -155,6 +161,41 @@ describe('Perfil', () => {
     expect(el.textContent).toContain('Todavía no tienes artículos guardados en favoritos');
   });
 
+  it('muestra solo las compras del perfil propio y enlaza su detalle', () => {
+    const { el, fixture } = crear(true);
+    const tab = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.includes('Comprados'))!;
+
+    expect(tab.textContent?.replace(/\s+/g, ' ')).toContain('Comprados (1)');
+    tab.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.titulo')?.textContent).toContain('Tus compras');
+    expect(el.querySelectorAll('.card')).toHaveLength(1);
+    expect(el.querySelector('.card')?.textContent).toContain('Camisa de algodón');
+    expect(el.querySelector('.card')?.getAttribute('href')).toBe('/articulo/2');
+    expect(el.querySelector('.tarjeta__favorito')).toBeNull();
+  });
+
+  it('muestra un mensaje cuando no hay compras', () => {
+    const { el, fixture } = crear(true, 'vacio');
+    Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.includes('Comprados'))!.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Todavía no has comprado ningún artículo.');
+  });
+
+  it('informa del error de compras sin mostrar un listado vacío como si fuera correcto', () => {
+    const { el, fixture } = crear(true, 'error');
+    const tab = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.includes('Comprados'))!;
+    expect(tab.textContent).not.toContain('(0)');
+    tab.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se pudieron cargar tus compras');
+    expect(el.textContent).not.toContain('Todavía no has comprado ningún artículo.');
+  });
+
   it('Editar perfil: abre el modal relleno, guarda con PUT y actualiza la cabecera', async () => {
     const { el, fixture } = crear(true);
     el.querySelector<HTMLButtonElement>('.hero .btn-outline')!.click();
@@ -200,6 +241,8 @@ describe('Perfil', () => {
     expect(el.querySelector('.hero__nombre')?.textContent).toContain('mario.r');
     expect(el.textContent).toContain('Sevilla');
     expect(el.textContent).toContain('En SecondLoop desde 2024');
+    expect(el.textContent).not.toContain('Comprados');
+    TestBed.inject(HttpTestingController).expectNone(`${API_BASE_URL}/articulos/comprados`);
   });
 
   it('perfil propio: menú de tres puntos solo en BORRADOR y PUBLICADO; en el público, ninguno', () => {

@@ -150,7 +150,7 @@ button {
   letter-spacing: -1.9584px;
 }
 
-.tabs { display: flex; gap: 24px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .tab {
   padding: 8px 0;
   border: 0;

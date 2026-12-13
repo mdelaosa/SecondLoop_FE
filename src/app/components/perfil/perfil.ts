@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, Observable, of, switchMap } from 'rxjs';
-import { Articulo, ArticuloFavorito } from '../../models/articulo';
+import { Articulo, ArticuloComprado, ArticuloFavorito } from '../../models/articulo';
 import { ArticuloService } from '../../services/articulo.service';
 import { ETIQUETA_GENERO, ETIQUETA_TALLA } from '../../models/enums';
 import { TipoReporte } from '../../models/moderacion';
@@ -17,7 +17,7 @@ import { ArticuloFormModalService } from '../../services/articulo-form-modal.ser
 import { AuthSessionService } from '../../services/auth-session.service';
 import { formatearNota, mediaValoraciones, puntuaciones } from '../../utils/valoraciones';
 
-type Pestana = 'armario' | 'valoraciones' | 'favoritos';
+type Pestana = 'armario' | 'valoraciones' | 'favoritos' | 'comprados';
 
 interface DatosPerfil {
   usuario: Usuario;
@@ -25,6 +25,8 @@ interface DatosPerfil {
   valoraciones: Valoracion[];
   favoritos: ArticuloFavorito[];
   errorFavoritos: string | null;
+  comprados: ArticuloComprado[];
+  errorComprados: string | null;
 }
 
 const formatoPrecio = new Intl.NumberFormat('es-ES', {
@@ -88,6 +90,8 @@ export class Perfil {
   readonly valoraciones = computed(() => this.datos()?.valoraciones ?? []);
   readonly favoritos = linkedSignal(() => this.datos()?.favoritos ?? []);
   readonly errorCargaFavoritos = computed(() => this.datos()?.errorFavoritos ?? null);
+  readonly comprados = computed(() => this.datos()?.comprados ?? []);
+  readonly errorCargaComprados = computed(() => this.datos()?.errorComprados ?? null);
   readonly errorAccionFavorito = signal<string | null>(null);
   readonly favoritosPendientes = signal<Set<number>>(new Set());
 
@@ -246,9 +250,9 @@ export class Perfil {
   private cargar(
     usuario: Usuario,
     articulos$: Observable<ArticuloPerfil[]>,
-    incluirFavoritos: boolean,
+    incluirPrivados: boolean,
   ) {
-    const favoritos$ = incluirFavoritos
+    const favoritos$ = incluirPrivados
       ? this.articuloService.getFavoritos().pipe(
           map((favoritos) => ({ favoritos, errorFavoritos: null })),
           catchError(() =>
@@ -260,16 +264,30 @@ export class Perfil {
         )
       : of({ favoritos: [] as ArticuloFavorito[], errorFavoritos: null });
 
+    const comprados$ = incluirPrivados
+      ? this.articuloService.getComprados().pipe(
+          map((comprados) => ({ comprados, errorComprados: null })),
+          catchError(() =>
+            of({
+              comprados: [] as ArticuloComprado[],
+              errorComprados: 'No se pudieron cargar tus compras.',
+            }),
+          ),
+        )
+      : of({ comprados: [] as ArticuloComprado[], errorComprados: null });
+
     return forkJoin({
       articulos: articulos$,
       valoraciones: this.valoracionesService.getDeUsuario(usuario.id),
       favoritos: favoritos$,
+      comprados: comprados$,
     }).pipe(
-      map(({ articulos, valoraciones, favoritos }): DatosPerfil => ({
+      map(({ articulos, valoraciones, favoritos, comprados }): DatosPerfil => ({
         usuario,
         articulos,
         valoraciones,
         ...favoritos,
+        ...comprados,
       })),
     );
   }

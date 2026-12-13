@@ -61,16 +61,13 @@ export class ArticuloInfo {
   protected readonly errorCompra = signal<string | null>(null);
 
   /** Moderadores y administradores no compran; el visitante sin sesión sí ve el botón. */
-  protected readonly mostrarComprar = computed(
+  protected readonly mostrarAccionesComprador = computed(
     () => !this.auth.estaAutenticado() || this.auth.rol() === 'USUARIO',
   );
   protected readonly reportSuccess = signal(false);
   protected readonly reportSuccessMessage = signal('');
   protected readonly abriendoConversacion = signal(false);
   protected readonly errorContacto = signal<string | null>(null);
-  protected readonly mostrarContacto = computed(
-    () => !this.auth.estaAutenticado() || this.auth.rol() === 'USUARIO',
-  );
 
   // Number(): el back puede mandar el DECIMAL como texto ("38.00").
   protected readonly precio = computed(() => formatoPrecio.format(Number(this.articulo().precio)));
@@ -139,11 +136,14 @@ export class ArticuloInfo {
   });
 
   protected abrirCompra(): void {
-    if (this.articulo().estado !== 'PUBLICADO' || this.comprando()) {
+    if (this.articulo().estado !== 'PUBLICADO' || this.esPropio() || this.comprando()) {
       return;
     }
     if (!this.auth.estaAutenticado()) {
       void this.router.navigate(['/login']);
+      return;
+    }
+    if (this.auth.rol() !== 'USUARIO') {
       return;
     }
     this.errorCompra.set(null);
@@ -154,8 +154,17 @@ export class ArticuloInfo {
     this.confirmandoCompra.set(false);
   }
 
-  /** Lo valida todo el back (dueño, rol, estado); aquí solo se refleja el resultado. */
   protected confirmarCompra(): void {
+    if (
+      !this.confirmandoCompra() ||
+      this.comprando() ||
+      this.esPropio() ||
+      this.articulo().estado !== 'PUBLICADO' ||
+      !this.auth.estaAutenticado() ||
+      this.auth.rol() !== 'USUARIO'
+    ) {
+      return;
+    }
     this.confirmandoCompra.set(false);
     this.comprando.set(true);
     this.articulosService

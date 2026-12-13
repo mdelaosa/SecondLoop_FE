@@ -5,6 +5,20 @@ export interface Foto {
   imagen: string;
 }
 
+export type ArticuloComprado = Pick<
+  Articulo,
+  | 'id'
+  | 'titulo'
+  | 'precio'
+  | 'talla'
+  | 'genero'
+  | 'marca'
+  | 'estado_conservacion'
+  | 'estado'
+  | 'categoria_nombre'
+  | 'fotos'
+>;
+
 export interface ArticuloFavorito {
   id: number;
   titulo: string;
