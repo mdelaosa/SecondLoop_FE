@@ -2,10 +2,6 @@
   <header class="mensajes-header">
     <p class="mensajes-eyebrow">Mensajería interna</p>
     <h1 class="mensajes-title">Mensajes</h1>
-    <p class="mensajes-descripcion">
-      Las conversaciones entre comprador y vendedor de una prenda, de la más reciente a la más
-      antigua.
-    </p>
   </header>
 
   @if (cargando()) {
@@ -19,17 +15,38 @@
       @for (conversacion of conversaciones(); track conversacion.id) {
         <li class="mensaje-item">
           <a class="mensaje-enlace" [routerLink]="['/mensajes', conversacion.id]">
-            <span class="mensaje-articulo">{{ tituloArticulo(conversacion) }}</span>
-            @if (otroParticipante(conversacion); as participante) {
-              <span class="mensaje-participante">{{ participante }}</span>
-            }
-            @if (conversacion.ultimo_mensaje_en) {
-              <time class="mensaje-fecha" [attr.datetime]="conversacion.ultimo_mensaje_en">
-                Último mensaje el {{ fecha(conversacion.ultimo_mensaje_en) }}
-              </time>
-            } @else {
-              <span class="mensaje-fecha">Todavía sin mensajes</span>
-            }
+            <span class="mensaje-miniatura">
+              @if (fotoArticulo(conversacion); as foto) {
+                <img
+                  class="mensaje-miniatura-imagen"
+                  [src]="foto"
+                  alt=""
+                  (error)="marcarFotoRota(conversacion.id)"
+                />
+              } @else {
+                <span class="mensaje-miniatura-vacia" aria-hidden="true"></span>
+              }
+            </span>
+
+            <span class="mensaje-detalle">
+              <span class="mensaje-cabecera">
+                <span class="mensaje-participante">{{ otroParticipante(conversacion) }}</span>
+                @if (conversacion.ultimo_mensaje_en) {
+                  <time class="mensaje-fecha" [attr.datetime]="conversacion.ultimo_mensaje_en">
+                    {{ fecha(conversacion.ultimo_mensaje_en) }}
+                  </time>
+                }
+              </span>
+              <span class="mensaje-resumen">
+                <span class="mensaje-articulo">{{ tituloArticulo(conversacion) }}</span>
+                @if (conversacion.ultimo_mensaje_sin_leer) {
+                  <span class="mensaje-no-leido" role="img" aria-label="Mensajes sin leer"></span>
+                }
+              </span>
+              @if (!conversacion.ultimo_mensaje_en) {
+                <span class="mensaje-preview">Todavía sin mensajes</span>
+              }
+            </span>
           </a>
         </li>
       }

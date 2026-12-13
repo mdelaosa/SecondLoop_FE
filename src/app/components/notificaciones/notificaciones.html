@@ -47,7 +47,7 @@
           <li class="notificacion-item" [class.is-leida]="notificacion.leido_en !== null">
             <p class="notificacion-titulo">
               @if (destino(notificacion); as enlace) {
-                <a class="notificacion-enlace" [routerLink]="enlace" (click)="marcarLeida(notificacion)">{{ notificacion.titulo }}</a>
+                <a class="notificacion-enlace" [routerLink]="enlace" (click)="marcarLeida(notificacion); cerrarPanel()">{{ notificacion.titulo }}</a>
               } @else {
                 {{ notificacion.titulo }}
               }

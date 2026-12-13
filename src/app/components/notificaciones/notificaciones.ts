@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Notificacion } from '../../models/notificacion';
@@ -6,12 +6,17 @@ import { NotificacionesService } from '../../services/notificaciones.service';
 import { SocketService } from '../../services/socket.service';
 
 @Component({
+  host: {
+    '(document:click)': 'clicFuera($event)',
+    '(document:keydown.escape)': 'cerrarPanel()',
+  },
   imports: [RouterLink],
   selector: 'app-notificaciones',
   styleUrl: './notificaciones.scss',
   templateUrl: './notificaciones.html',
 })
 export class Notificaciones implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly notificacionesService = inject(NotificacionesService);
   private readonly socketService = inject(SocketService);
   private readonly destroyRef = inject(DestroyRef);
@@ -55,6 +60,17 @@ export class Notificaciones implements OnInit {
     if (this.abierto()) {
       await this.cargar();
     }
+  }
+
+  /** Un clic fuera de la campanita cierra el panel, como cualquier desplegable. */
+  clicFuera(event: MouseEvent): void {
+    if (this.abierto() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.abierto.set(false);
+    }
+  }
+
+  cerrarPanel(): void {
+    this.abierto.set(false);
   }
 
   /**

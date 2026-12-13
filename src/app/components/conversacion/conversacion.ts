@@ -1,11 +1,33 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { Conversacion as ConversacionDelHilo } from '../../models/conversacion';
 import { Mensaje } from '../../models/mensaje';
+import { Valoracion } from '../../models/valoracion';
+import { ArticuloService } from '../../services/articulo.service';
 import { AuthService } from '../../services/auth.service';
 import { ConversacionesService } from '../../services/conversaciones.service';
 import { SocketService } from '../../services/socket.service';
+import { UsuariosApiService } from '../../services/usuarios-api.service';
+import { ValoracionesService } from '../../services/valoraciones.service';
+import { urlImagen } from '../../utils/imagen';
+import { formatearNota, mediaValoraciones } from '../../utils/valoraciones';
+
+/** Prenda de la que trata el hilo, tal y como la pinta la cabecera. */
+interface ArticuloDelHilo {
+  id: number;
+  titulo: string;
+  foto: string | null;
+}
+
+/** La otra persona del hilo, tal y como la presenta el bloque del inicio. */
+interface Interlocutor {
+  id: number;
+  username: string;
+  foto: string | null;
+}
 
 @Component({
   imports: [RouterLink],
@@ -15,6 +37,9 @@ import { SocketService } from '../../services/socket.service';
 })
 export class Conversacion {
   private readonly conversacionesService = inject(ConversacionesService);
+  private readonly articulosApi = inject(ArticuloService);
+  private readonly usuariosApi = inject(UsuariosApiService);
+  private readonly valoracionesService = inject(ValoracionesService);
   private readonly socketService = inject(SocketService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly conversacionId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -30,10 +55,31 @@ export class Conversacion {
   });
 
   readonly mensajes = signal<Mensaje[]>([]);
+  readonly articulo = signal<ArticuloDelHilo | null>(null);
+  readonly interlocutor = signal<Interlocutor | null>(null);
+
+  /** Inicial del nombre, para cuando el interlocutor no tiene foto. */
+  readonly inicial = computed(() => {
+    const nombre = this.interlocutor()?.username?.trim() ?? '';
+    return nombre ? nombre[0].toUpperCase() : '';
+  });
+  /** null mientras se piden: así no parpadea "Sin valoraciones" y luego la media. */
+  readonly valoraciones = signal<Valoracion[] | null>(null);
+  readonly fotoArticuloRota = signal(false);
+  readonly fotoInterlocutorRota = signal(false);
   readonly cargando = signal(true);
   readonly enviando = signal(false);
   readonly error = signal<string | null>(null);
   readonly errorEnvio = signal<string | null>(null);
+
+  /** Nota media del interlocutor, con el mismo formato que el perfil y el detalle. */
+  readonly nota = computed(() => {
+    const media = mediaValoraciones(this.valoraciones() ?? []);
+    return media === null ? null : formatearNota(media);
+  });
+
+  /** La conversación se busca una sola vez: la usan la cabecera del artículo y el interlocutor. */
+  private conversacionPedida: Promise<ConversacionDelHilo | null> | null = null;
 
   constructor() {
     this.socketService.unirse(this.conversacionId);
@@ -45,6 +91,109 @@ export class Conversacion {
       .subscribe((mensaje) => this.agregarMensaje(mensaje));
 
     void this.cargarMensajes();
+    void this.cargarArticulo();
+    void this.cargarInterlocutor();
+  }
+
+  /**
+   * Conversación del hilo, sacada de la bandeja.
+   *
+   * El historial de mensajes no dice a qué artículo pertenece ni con quién se habla, y la
+   * bandeja es la única consulta que trae `articulo_id`, el título y el username del otro.
+   * Se memoiza para que los dos bloques compartan una sola petición.
+   */
+  private conversacionGuardada(): Promise<ConversacionDelHilo | null> {
+    this.conversacionPedida ??= this.conversacionesService
+      .obtenerConversaciones()
+      .then(
+        (conversaciones) =>
+          conversaciones.find((guardada) => guardada.id === this.conversacionId) ?? null,
+      )
+      .catch(() => null);
+
+    return this.conversacionPedida;
+  }
+
+  /**
+   * Cabecera del hilo: la prenda sobre la que se está hablando.
+   */
+  async cargarArticulo(): Promise<void> {
+    const conversacion = await this.conversacionGuardada();
+
+    if (!conversacion) {
+      return;
+    }
+
+    // Con el título de la bandeja la cabecera ya sirve aunque el detalle no llegue.
+    this.articulo.set({
+      id: conversacion.articulo_id,
+      titulo: conversacion.articulo_titulo ?? `Prenda #${conversacion.articulo_id}`,
+      foto: null,
+    });
+
+    try {
+      const detalle = await firstValueFrom(
+        this.articulosApi.getById(conversacion.articulo_id),
+      );
+      this.articulo.set({
+        id: detalle.id,
+        titulo: detalle.titulo,
+        foto: urlImagen(detalle.fotos[0]?.imagen),
+      });
+    } catch {
+      // La cabecera es contexto del hilo: si falla, la conversación sigue funcionando.
+    }
+  }
+
+  /**
+   * Persona con la que se habla, para el bloque del inicio del hilo.
+   *
+   * El username ya viene en la bandeja; el avatar y las valoraciones son las dos únicas
+   * peticiones nuevas, una por dato. Ninguna de las dos puede romper la conversación.
+   */
+  async cargarInterlocutor(): Promise<void> {
+    const conversacion = await this.conversacionGuardada();
+    const yo = this.usuarioId();
+
+    if (!conversacion || yo === null) {
+      return;
+    }
+
+    const id =
+      yo === conversacion.comprador_id ? conversacion.vendedor_id : conversacion.comprador_id;
+
+    this.interlocutor.set({
+      id,
+      username: conversacion.interlocutor_username ?? `Usuario #${id}`,
+      foto: null,
+    });
+
+    void this.cargarAvatar(id);
+    void this.cargarValoraciones(id);
+  }
+
+  private async cargarAvatar(id: number): Promise<void> {
+    try {
+      const usuario = await firstValueFrom(this.usuariosApi.obtenerPerfilPublico(id));
+      this.interlocutor.update((actual) =>
+        actual ? { ...actual, username: usuario.username, foto: urlImagen(usuario.foto) } : actual,
+      );
+    } catch {
+      // Sin avatar queda el círculo neutro: el nombre ya está puesto.
+    }
+  }
+
+  private async cargarValoraciones(id: number): Promise<void> {
+    try {
+      this.valoraciones.set(await firstValueFrom(this.valoracionesService.getDeUsuario(id)));
+    } catch {
+      // Sin valoraciones el bloque dice "Sin valoraciones" y el hilo sigue igual.
+      this.valoraciones.set([]);
+    }
+  }
+
+  marcarFotoInterlocutorRota(): void {
+    this.fotoInterlocutorRota.set(true);
   }
 
   async cargarMensajes(): Promise<void> {

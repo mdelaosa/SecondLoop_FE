@@ -4,6 +4,59 @@
     <h1 class="conversacion-title">Conversación</h1>
   </header>
 
+  @if (articulo(); as articulo) {
+    <div class="conversacion-articulo-sticky">
+      <a class="conversacion-articulo" [routerLink]="['/articulo', articulo.id]">
+        <span class="conversacion-articulo-foto">
+          @if (articulo.foto && !fotoArticuloRota()) {
+            <img
+              class="conversacion-articulo-imagen"
+              [src]="articulo.foto"
+              [alt]="articulo.titulo"
+              (error)="fotoArticuloRota.set(true)"
+            />
+          } @else {
+            <span class="conversacion-articulo-sin-foto">Sin foto</span>
+          }
+        </span>
+        <span class="conversacion-articulo-titulo">{{ articulo.titulo }}</span>
+      </a>
+    </div>
+  }
+
+  @if (interlocutor(); as persona) {
+    <section class="interlocutor" aria-label="Interlocutor del hilo">
+      <a class="interlocutor-enlace" [routerLink]="['/usuarios', persona.id]">
+        @if (persona.foto && !fotoInterlocutorRota()) {
+          <img
+            class="interlocutor-avatar"
+            [src]="persona.foto"
+            alt=""
+            (error)="marcarFotoInterlocutorRota()"
+          />
+        } @else {
+          <span class="interlocutor-avatar interlocutor-avatar-inicial" aria-hidden="true">
+            {{ inicial() }}
+          </span>
+        }
+        <span class="interlocutor-nombre">{{ persona.username }}</span>
+        @if (valoraciones(); as lista) {
+          @if (nota(); as media) {
+            <span class="interlocutor-nota">
+              <img src="assets/articulo-detalle/icon-star.svg" alt="" width="14" height="14" />
+              {{ media }}
+            </span>
+            <span class="interlocutor-total">
+              {{ lista.length }} {{ lista.length === 1 ? 'valoración' : 'valoraciones' }}
+            </span>
+          } @else {
+            <span class="interlocutor-total">Sin valoraciones</span>
+          }
+        }
+      </a>
+    </section>
+  }
+
   @if (cargando()) {
     <p class="conversacion-estado" role="status">Cargando mensajes…</p>
   } @else if (error()) {
