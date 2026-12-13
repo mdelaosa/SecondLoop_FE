@@ -77,7 +77,11 @@
               {{ esPropio ? '' : articulos().length === 1 ? 'disponible' : 'disponibles' }}
             </h2>
           } @else {
-            <h2 class="titulo">Valoraciones de {{ nombreCorto() }}</h2>
+            @if (pestana() === 'valoraciones') {
+              <h2 class="titulo">Valoraciones de {{ nombreCorto() }}</h2>
+            } @else {
+              <h2 class="titulo">Favoritos de {{ nombreCorto() }}</h2>
+            }
           }
         </div>
 
@@ -102,9 +106,18 @@
           >
             Valoraciones ({{ numValoraciones() }})
           </button>
-          <!-- Pestaña Favoritos: pendiente
-          <button type="button" role="tab" class="tab">Favoritos</button>
-          -->
+          @if (esPropio) {
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              [class.tab--activa]="pestana() === 'favoritos'"
+              [attr.aria-selected]="pestana() === 'favoritos'"
+              (click)="pestana.set('favoritos')"
+            >
+              Favoritos ({{ favoritos().length }})
+            </button>
+          }
         </nav>
       </div>
 
@@ -153,7 +166,7 @@
             <p class="vacio">Todavía no hay prendas en este armario.</p>
           }
         </div>
-      } @else {
+      } @else if (pestana() === 'valoraciones') {
         <!-- Valoraciones (Figma 23:744) -->
         <div class="reviews">
           <aside class="resumen">
@@ -201,6 +214,50 @@
               <p class="vacio">Aún no hay valoraciones.</p>
             }
           </div>
+        </div>
+      } @else {
+        @if (errorCargaFavoritos()) {
+          <p class="favoritos-error" role="alert">{{ errorCargaFavoritos() }}</p>
+        }
+        @if (errorAccionFavorito()) {
+          <p class="favoritos-error" role="alert">{{ errorAccionFavorito() }}</p>
+        }
+        <div class="grid">
+          @for (a of favoritos(); track a.id) {
+            <div class="tarjeta">
+              <a class="card" [routerLink]="['/articulo', a.id]">
+                <div class="card__foto">
+                  @if (fotoPrincipal(a); as foto) {
+                    <img [src]="foto" [alt]="a.titulo" />
+                  } @else {
+                    <span class="card__sin-foto">Sin fotos</span>
+                  }
+                </div>
+                <div class="card__info">
+                  @if (a.marca) {
+                    <p class="card__marca">{{ a.marca }}</p>
+                  }
+                  <p class="card__titulo">{{ a.titulo }}</p>
+                  <p class="card__meta">{{ etiquetaTalla[a.talla] }} · {{ etiquetaGenero[a.genero] }}</p>
+                  <p class="card__precio">{{ precio(a.precio) }}</p>
+                </div>
+              </a>
+              <button
+                type="button"
+                class="tarjeta__favorito"
+                [disabled]="favoritosPendientes().has(a.id)"
+                [attr.aria-label]="'Quitar ' + a.titulo + ' de favoritos'"
+                aria-pressed="true"
+                (click)="quitarFavorito(a.id)"
+              >
+                <span aria-hidden="true">♥</span>
+              </button>
+            </div>
+          } @empty {
+            @if (!errorCargaFavoritos()) {
+              <p class="vacio">Todavía no tienes artículos guardados en favoritos.</p>
+            }
+          }
         </div>
       }
     </section>

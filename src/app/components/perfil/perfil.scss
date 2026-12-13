@@ -14,6 +14,7 @@
   --sl-pill: 999px;
 
   display: block;
+  flex: 1 0 auto;
   background: var(--sl-crema);
   color: var(--sl-texto);
   font-family: 'DM Sans', sans-serif;
@@ -235,7 +236,28 @@ button {
     top: 12px;
     right: 12px;
   }
+
+  &__favorito {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 253, 249, 0.92);
+    box-shadow: 0 4px 12px rgba(50, 45, 40, 0.08);
+    color: #00675b;
+    font: 23px/1 Arial, sans-serif;
+
+    &:disabled { cursor: wait; opacity: 0.65; }
+  }
 }
+
+.favoritos-error { padding-top: 20px; color: #a32626; font-size: 13px; }
 
 .card__estado {
   position: absolute;

@@ -56,6 +56,9 @@ function responderPerfil(propio: boolean) {
   if (propio) {
     http.expectOne(`${API_BASE_URL}/usuarios/perfil`).flush({ message: 'ok', usuario: usuarioPropio });
     http.expectOne(`${API_BASE_URL}/articulos/propios`).flush(articulos());
+    http
+      .expectOne(`${API_BASE_URL}/articulos/favoritos`)
+      .flush(articulos().filter((articulo) => articulo.estado === 'PUBLICADO'));
   } else {
     http.expectOne(`${API_BASE_URL}/usuarios/2`).flush({ message: 'ok', usuario: usuarioPublico });
     http
@@ -124,6 +127,32 @@ describe('Perfil', () => {
     expect(el.textContent).toContain('Editar perfil');
     expect(el.textContent).toContain('@example.com');
     expect(el.textContent).not.toContain('Reportar usuario');
+  });
+
+  it('muestra la pestaña Favoritos y quita el artículo al desmarcarlo', async () => {
+    const { component, el, fixture } = crear(true);
+    const tabs = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const favoritesTab = tabs.find((tab) => tab.textContent?.includes('Favoritos'))!;
+
+    expect(favoritesTab.textContent).toContain('Favoritos (1)');
+    favoritesTab.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.tarjeta__favorito')).toHaveLength(1);
+    expect(el.textContent).toContain('Blazer de lino crudo');
+
+    el.querySelector<HTMLButtonElement>('.tarjeta__favorito')!.click();
+    const request = TestBed.inject(HttpTestingController).expectOne(
+      `${API_BASE_URL}/articulos/1/favorito`,
+    );
+    expect(request.request.method).toBe('POST');
+    request.flush({ articuloId: 1, isFavorite: false });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.favoritos()).toHaveLength(0);
+    expect(el.querySelectorAll('.tarjeta__favorito')).toHaveLength(0);
+    expect(el.textContent).toContain('Favoritos (0)');
+    expect(el.textContent).toContain('Todavía no tienes artículos guardados en favoritos');
   });
 
   it('Editar perfil: abre el modal relleno, guarda con PUT y actualiza la cabecera', async () => {

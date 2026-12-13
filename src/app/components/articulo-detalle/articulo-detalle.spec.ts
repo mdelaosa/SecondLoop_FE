@@ -109,6 +109,13 @@ describe('ArticuloDetalle', () => {
 
   afterEach(() => httpMock.verify());
 
+  function responderFavoritos(ids: number[] = []): void {
+    httpMock
+      .expectOne(`${API_BASE_URL}/articulos/favoritos`)
+      .flush(ids.map((id) => ({ ...ARTICULO_MOCK, id })));
+    fixture.detectChanges();
+  }
+
   it('carga el artículo de la URL desde la API y conserva los DECIMAL como texto', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Chaqueta denim vintage');
     expect(el.querySelector('.info__precio')?.textContent?.replace(/\s/g, ' ')).toContain('38 €');
@@ -137,7 +144,9 @@ describe('ArticuloDetalle', () => {
   it('ofrece contacto a usuarios, pero no a moderadores ni administradores', () => {
     authenticated.set(true);
     authRole.set('USUARIO');
+    usuarioId.set(10);
     fixture.detectChanges();
+    responderFavoritos();
 
     expect(el.querySelector<HTMLButtonElement>('.boton--primario')?.disabled).toBe(false);
 
@@ -153,7 +162,9 @@ describe('ArticuloDetalle', () => {
     async (status) => {
       authenticated.set(true);
       authRole.set('USUARIO');
+      usuarioId.set(10);
       fixture.detectChanges();
+      responderFavoritos();
       const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       const boton = el.querySelector<HTMLButtonElement>('.boton--primario')!;
 
@@ -177,7 +188,9 @@ describe('ArticuloDetalle', () => {
   it('muestra el error y permite reintentar si no se puede abrir la conversación', async () => {
     authenticated.set(true);
     authRole.set('USUARIO');
+    usuarioId.set(10);
     fixture.detectChanges();
+    responderFavoritos();
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const boton = el.querySelector<HTMLButtonElement>('.boton--primario')!;
 
@@ -250,13 +263,25 @@ describe('ArticuloDetalle', () => {
     );
   });
 
-  it('mantiene oculto el favorito aunque el rol permita marcarlo', async () => {
+  it('marca y desmarca el favorito usando el estado persistido del backend', () => {
     authenticated.set(true);
     authRole.set('USUARIO');
+    usuarioId.set(10);
     fixture.detectChanges();
-    await fixture.whenStable();
+    responderFavoritos([ARTICULO_MOCK.id]);
 
-    expect(el.querySelector('.galeria__favorito')).toBeNull();
+    const button = el.querySelector<HTMLButtonElement>('.galeria__favorito')!;
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.textContent).toContain('♥');
+
+    button.click();
+    const request = httpMock.expectOne(`${API_BASE_URL}/articulos/1/favorito`);
+    expect(request.request.method).toBe('POST');
+    request.flush({ articuloId: 1, isFavorite: false });
+    fixture.detectChanges();
+
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.textContent).toContain('♡');
   });
 });
 
