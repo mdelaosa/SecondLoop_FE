@@ -46,8 +46,7 @@
   }
 
   &--activo {
-    background: #ffe9e9;
-    color: #c62828;
+    color: var(--sl-primary-hover);
   }
 
   span { font: 27px/1 Arial, sans-serif; }
