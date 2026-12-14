@@ -43,6 +43,9 @@
                   <span class="mensaje-no-leido" role="img" aria-label="Mensajes sin leer"></span>
                 }
               </span>
+              @if (estadoNoDisponible(conversacion); as estado) {
+                <app-estado-badge class="mensaje-estado" [estado]="estado" />
+              }
               @if (!conversacion.ultimo_mensaje_en) {
                 <span class="mensaje-preview">Todavía sin mensajes</span>
               }

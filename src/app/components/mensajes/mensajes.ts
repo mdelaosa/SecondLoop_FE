@@ -3,14 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Conversacion } from '../../models/conversacion';
+import { EstadoArticulo } from '../../models/enums';
 import { ArticuloService } from '../../services/articulo.service';
 import { AuthService } from '../../services/auth.service';
 import { ConversacionesService } from '../../services/conversaciones.service';
 import { SocketService } from '../../services/socket.service';
 import { urlImagen } from '../../utils/imagen';
+import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, EstadoBadge],
   selector: 'app-mensajes',
   styleUrl: './mensajes.scss',
   templateUrl: './mensajes.html',
@@ -81,6 +83,12 @@ export class Mensajes {
     return (
       urlImagen(conversacion.articulo_foto) ?? this.fotos().get(conversacion.articulo_id) ?? null
     );
+  }
+
+  /** Estado que se muestra en la fila: solo cuando la prenda ya no está publicada. */
+  estadoNoDisponible(conversacion: Conversacion): EstadoArticulo | null {
+    const estado = conversacion.articulo_estado;
+    return estado && estado !== 'PUBLICADO' ? estado : null;
   }
 
   /** La fila guarda la foto del artículo: si el navegador no la encuentra, se descarta. */

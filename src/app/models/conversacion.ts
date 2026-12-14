@@ -1,3 +1,5 @@
+import { EstadoArticulo } from './enums';
+
 export interface Conversacion {
   id: number;
   articulo_id: number;
@@ -10,5 +12,7 @@ export interface Conversacion {
   articulo_titulo?: string;
   /** Foto del artículo; la API la manda para cualquier estado, no solo para los publicados. */
   articulo_foto?: string | null;
+  /** Estado del artículo: si no es `PUBLICADO`, la prenda ya no está disponible. */
+  articulo_estado?: EstadoArticulo | null;
   interlocutor_username?: string;
 }
