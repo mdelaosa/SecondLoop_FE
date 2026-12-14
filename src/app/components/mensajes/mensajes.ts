@@ -75,7 +75,12 @@ export class Mensajes {
       return null;
     }
 
-    return this.fotos().get(conversacion.articulo_id) ?? null;
+    // La conversación ya trae la foto de su artículo, y vale para cualquier estado: una prenda
+    // vendida o retirada sigue mostrando su miniatura. El mapa del catálogo queda como respaldo
+    // mientras el back no exponga ese campo.
+    return (
+      urlImagen(conversacion.articulo_foto) ?? this.fotos().get(conversacion.articulo_id) ?? null
+    );
   }
 
   /** La fila guarda la foto del artículo: si el navegador no la encuentra, se descarta. */
